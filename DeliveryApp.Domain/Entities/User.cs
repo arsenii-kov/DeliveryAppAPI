@@ -1,5 +1,4 @@
-﻿
-using DeliveryApp.Domain.Enums;
+﻿using DeliveryApp.Domain.Enums;
 
 namespace DeliveryApp.Domain.Entities
 {

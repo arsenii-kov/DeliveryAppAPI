@@ -1,5 +1,4 @@
 ﻿using DeliveryApp.Domain.Enums;
-using System.Runtime.Intrinsics.Arm;
 
 namespace DeliveryApp.Domain.Entities
 {
@@ -10,7 +9,7 @@ namespace DeliveryApp.Domain.Entities
         public Guid ClientId { get; set; }
         public User Client { get; set; } = null!;
 
-        public Guid RestarauntId { get; set; }
+        public Guid RestaurantId { get; set; }
         public Restaurant Restaurant { get; set; } = null!;
 
         public Guid? CourierId { get; set; }
@@ -19,7 +18,7 @@ namespace DeliveryApp.Domain.Entities
         public OrderStatus Status { get; set; } = OrderStatus.Created;
         public decimal TotalAmount { get; set; }
         public decimal DeliveryFee { get; set; }
-        public string DeliveryAdress { get; set; } = string.Empty;
+        public string DeliveryAddress { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public DateTime DeliveredAt { get; set; }
 
