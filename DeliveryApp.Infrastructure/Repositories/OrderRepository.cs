@@ -1,0 +1,23 @@
+﻿using DeliveryApp.Application.Interfaces;
+using DeliveryApp.Domain.Entities;
+using DeliveryApp.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace DeliveryApp.Infrastructure.Repositories
+{
+    public class OrderRepository : GenericRepository<Order>, IOrderRepository 
+    {
+
+        public OrderRepository(ApplicationDbContext context) : base(context) { }
+
+        public async Task<Order?> GetOrderWithDetailsAsync(Guid id) 
+        {
+            return await _context.Orders
+                .Include(o => o.Courier)
+                .Include(o => o.Restaurant)
+                .Include(o => o.Items)
+                    .ThenInclude(oi => oi.MenuItem)
+                .FirstOrDefaultAsync(o => o.Id == id);
+        }
+    }
+}

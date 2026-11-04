@@ -6,7 +6,7 @@ namespace DeliveryApp.Application.Interfaces
     {
         Task<Restaurant?> GetRestaurantWithMenuAsync(Guid id);
 
-        Task<IReadOnlyList<Restaurant>?> GetActiveRestaurantsAsync();
+        Task<IReadOnlyList<Restaurant>> GetActiveRestaurantsAsync();
 
     }
 }
