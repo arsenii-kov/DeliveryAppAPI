@@ -46,8 +46,6 @@ namespace DeliveryApp.Infrastructure.Configurations
                 .WithMany()
                 .HasForeignKey(o => o.CourierId)
                 .OnDelete(DeleteBehavior.SetNull);
-
-                
         }
     }
 }

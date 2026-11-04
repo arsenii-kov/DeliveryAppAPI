@@ -20,7 +20,7 @@ namespace DeliveryApp.Domain.Entities
         public decimal DeliveryFee { get; set; }
         public string DeliveryAddress { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
-        public DateTime DeliveredAt { get; set; }
+        public DateTime? DeliveredAt { get; set; }
 
         public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     }
