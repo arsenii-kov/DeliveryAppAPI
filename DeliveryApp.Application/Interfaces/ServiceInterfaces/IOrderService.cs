@@ -1,4 +1,5 @@
 ﻿using DeliveryApp.Application.DTOs.Orders;
+using DeliveryApp.Domain.Enums;
 
 namespace DeliveryApp.Application.Interfaces.ServiceInterfaces
 {
@@ -8,5 +9,6 @@ namespace DeliveryApp.Application.Interfaces.ServiceInterfaces
         Task<OrderDto?> GetOrderByIdAsync(Guid id);
         Task<IReadOnlyList<OrderDto>> GetAllUserOrdersAsync(Guid userId);
         Task<bool> CancelOrderAsync(Guid id);
+        Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus);
     }
 }

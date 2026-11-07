@@ -178,5 +178,18 @@ namespace DeliveryApp.Application.Services
             await _unitOfWork.SaveChangesAsync();
             return true;
         }
+
+        public async Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus)
+        {
+            var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
+            
+            if (order == null)
+            {
+                throw new KeyNotFoundException("Order not found");
+            }
+
+            order.ChangeStatus(newstatus);
+            await _unitOfWork.SaveChangesAsync();
+        }
     }
 }
