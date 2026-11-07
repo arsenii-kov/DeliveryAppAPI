@@ -154,6 +154,10 @@ namespace DeliveryApp.Infrastructure.Data.Migrations
                     b.Property<Guid>("MenuItemId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("MenuItemName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid");
 

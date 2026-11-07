@@ -1,0 +1,121 @@
+﻿using DeliveryApp.Application.DTOs.Orders;
+using DeliveryApp.Application.Interfaces;
+using DeliveryApp.Application.Interfaces.ServiceInterfaces;
+using DeliveryApp.Domain.Entities;
+using DeliveryApp.Domain.Enums;
+
+namespace DeliveryApp.Application.Services
+{
+    public class OrderService : IOrderService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        public OrderService(IUnitOfWork unitOfWork)
+        {
+            _unitOfWork = unitOfWork;
+        }
+
+        public async Task<OrderDto> CreateOrderAsync(CreateOrderDto dto)
+        {
+            // Проверки
+            var user = await _unitOfWork.Users.GetByIdAsync(dto.UserId);
+
+            if (user == null)
+            {
+                throw new Exception("The user was not found");
+            }
+
+            var restaurant = await _unitOfWork.Restaurants.GetByIdAsync(dto.RestaurantId);
+
+            if (restaurant == null)
+            {
+                throw new Exception("The restaurant was not found");
+            }
+
+            if (dto.OrderItems == null || !dto.OrderItems.Any())
+            {
+                throw new Exception("You cannot create an order without at least one dish.");
+            }
+
+
+            decimal totalAmount = 0;
+            var orderItems = new List<OrderItem>();
+
+            foreach (var item in dto.OrderItems)
+            {
+                // Проверка позиций заказа
+                var menuItem = await _unitOfWork.MenuItems.GetByIdAsync(item.MenuItemId);
+
+                if (menuItem == null)
+                {
+                    throw new Exception("Dish not found");
+                }
+
+                if (menuItem.RestaurantId != restaurant.Id)
+                {
+                    throw new Exception("The dish does not belong to this restaurant");
+                }
+
+                if (item.Quantity <= 0)
+                {
+                    throw new Exception("Quantity must be greater than zero");
+                }
+
+                // Расчет цены и добавление позиций заказа в список
+                var itemPrice = menuItem.Price * item.Quantity;
+                totalAmount += itemPrice;
+                var orderItem = new OrderItem
+                {
+                    MenuItemId = menuItem.Id,
+                    MenuItemName = menuItem.Name,
+                    Quantity = item.Quantity,
+                    UnitPrice = menuItem.Price
+                };
+                orderItems.Add(orderItem);
+            }
+
+            // Создания заказа и регистрация его через юнит оф ворк
+            var order = new Order
+            {
+                ClientId = user.Id,
+                RestaurantId = restaurant.Id,
+                DeliveryAddress = dto.DeliveryAddress,
+                TotalAmount = totalAmount,
+                Status = OrderStatus.Created,
+                CreatedAt = DateTime.UtcNow,
+                Items = orderItems,
+            };
+
+            await _unitOfWork.Orders.CreateAsync(order);
+            await _unitOfWork.SaveChangesAsync();
+
+            return new OrderDto
+            {
+                Id = order.Id,
+                OrderItems = order.Items.Select(oi => new OrderItemDto
+                {
+                    Name = oi.MenuItemName,
+                    Price = oi.UnitPrice,
+                    Quantity = oi.Quantity,
+                }).ToList(),
+                Status = order.Status.ToString(),
+                CreatedAt = order.CreatedAt,
+                TotalAmount = order.TotalAmount,
+            };
+        }
+
+
+
+        public async Task<OrderDto?> GetOrderByIdAsync(Guid id)
+        {
+            throw new NotImplementedException();
+        }
+        public async Task<IReadOnlyList<OrderDto>> GetAllUserOrdersAsync(Guid userId)
+        {
+            throw new NotImplementedException();
+        }
+        public async Task<bool> CancelOrderAsync(Guid id)
+        {
+            throw new NotImplementedException();
+        }
+    }
+}
