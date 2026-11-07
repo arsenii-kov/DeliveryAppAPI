@@ -19,5 +19,13 @@ namespace DeliveryApp.Infrastructure.Repositories
                     .ThenInclude(oi => oi.MenuItem)
                 .FirstOrDefaultAsync(o => o.Id == id);
         }
+
+        public async Task<IReadOnlyList<Order>> GetOrdersByUserIdAsync(Guid userId)
+        {
+            return await _context.Orders
+                .Include(o => o.Items)
+                .Where(o => o.ClientId == userId)
+                .ToListAsync();
+        }
     }
 }

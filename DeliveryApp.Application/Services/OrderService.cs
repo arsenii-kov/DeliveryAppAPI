@@ -3,6 +3,7 @@ using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Entities;
 using DeliveryApp.Domain.Enums;
+using System.Transactions;
 
 namespace DeliveryApp.Application.Services
 {
@@ -88,6 +89,7 @@ namespace DeliveryApp.Application.Services
             await _unitOfWork.Orders.CreateAsync(order);
             await _unitOfWork.SaveChangesAsync();
 
+
             return new OrderDto
             {
                 Id = order.Id,
@@ -107,15 +109,74 @@ namespace DeliveryApp.Application.Services
 
         public async Task<OrderDto?> GetOrderByIdAsync(Guid id)
         {
-            throw new NotImplementedException();
+            var order = await _unitOfWork.Orders.GetOrderWithDetailsAsync(id);
+
+            if (order == null)
+            {
+                return null;
+            }
+
+            return new OrderDto
+            {
+                Id = order.Id,
+                OrderItems = order.Items.Select(oi => new OrderItemDto
+                {
+                    Name = oi.MenuItemName,
+                    Price = oi.UnitPrice,
+                    Quantity = oi.Quantity,
+                }).ToList(),
+                Status = order.Status.ToString(),
+                CreatedAt = order.CreatedAt,
+                TotalAmount = order.TotalAmount,
+            };
         }
+
+
         public async Task<IReadOnlyList<OrderDto>> GetAllUserOrdersAsync(Guid userId)
         {
-            throw new NotImplementedException();
+            var orders = await _unitOfWork.Orders.GetOrdersByUserIdAsync(userId);
+
+            if (orders == null)
+            {
+                return new List<OrderDto>();
+            }
+
+
+            return orders.Select(o => new OrderDto
+            {
+                Id = o.Id,
+                OrderItems = o.Items.Select(oi => new OrderItemDto
+                {
+                    Name = oi.MenuItemName,
+                    Price = oi.UnitPrice,
+                    Quantity = oi.Quantity,
+                }).ToList(),
+                Status = o.Status.ToString(),
+                CreatedAt = o.CreatedAt,
+                TotalAmount = o.TotalAmount,
+            })
+            .ToList();
         }
+
+
         public async Task<bool> CancelOrderAsync(Guid id)
         {
-            throw new NotImplementedException();
+            var order = await _unitOfWork.Orders.GetByIdAsync(id);
+
+            if (order == null) 
+            { 
+                return false; 
+            }
+
+            if (order.Status != OrderStatus.Created)
+            {
+                return false;
+            }
+
+            order.Status = OrderStatus.Cancelled;
+
+            await _unitOfWork.SaveChangesAsync();
+            return true;
         }
     }
 }
