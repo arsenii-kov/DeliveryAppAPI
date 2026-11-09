@@ -9,6 +9,6 @@ namespace DeliveryApp.Application.Interfaces.ServiceInterfaces
         Task<OrderDto?> GetOrderByIdAsync(Guid id);
         Task<IReadOnlyList<OrderDto>> GetAllUserOrdersAsync(Guid userId);
         Task<bool> CancelOrderAsync(Guid id);
-        Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus);
+        Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, UserRole userRole);
     }
 }

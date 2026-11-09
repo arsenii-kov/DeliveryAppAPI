@@ -3,7 +3,6 @@ using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Entities;
 using DeliveryApp.Domain.Enums;
-using System.Transactions;
 
 namespace DeliveryApp.Application.Services
 {
@@ -179,7 +178,7 @@ namespace DeliveryApp.Application.Services
             return true;
         }
 
-        public async Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus)
+        public async Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, UserRole userRole)
         {
             var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
             
@@ -188,7 +187,7 @@ namespace DeliveryApp.Application.Services
                 throw new KeyNotFoundException("Order not found");
             }
 
-            order.ChangeStatus(newstatus);
+            order.ChangeStatus(newstatus, userRole);
             await _unitOfWork.SaveChangesAsync();
         }
     }

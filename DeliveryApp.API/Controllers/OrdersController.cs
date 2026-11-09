@@ -1,5 +1,6 @@
 ﻿using DeliveryApp.Application.DTOs.Orders;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
+using DeliveryApp.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeliveryApp.API.Controllers
@@ -65,11 +66,11 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpPatch("{id:guid}/status")]
-        public async Task<IActionResult> UpdateOrderStatus(Guid id, [FromBody] UpdateOrderStatusDto dto)
+        public async Task<IActionResult> UpdateOrderStatus(Guid id, [FromBody] UpdateOrderStatusDto dto, UserRole userRole)
         {
             try
             {
-                await _orderService.UpdateStatusAsync(id, dto.Status);
+                await _orderService.UpdateStatusAsync(id, dto.Status, userRole);
                 return Ok(new { message = $"Order status successfully updated to {dto.Status}" });
             }
             catch (KeyNotFoundException ex)

@@ -9,6 +9,7 @@ namespace DeliveryApp.Application
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
             services.AddScoped<IOrderService, OrderService>();
+            services.AddScoped<IRestaurantService, RestaurantService>();
 
             return services;
         }

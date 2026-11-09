@@ -25,28 +25,29 @@ namespace DeliveryApp.Domain.Entities
         public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
 
 
-        public void ChangeStatus(OrderStatus newStatus)
+        public void ChangeStatus(OrderStatus newStatus, UserRole role)
         {
-            bool isValidTransition = (Status, newStatus) switch
+            bool isValidTransition = (Status, newStatus, role) switch
             {
-                (OrderStatus.Created, OrderStatus.Confirmed) => true,
-                (OrderStatus.Created, OrderStatus.Cancelled) => true,
+                (OrderStatus.Created, OrderStatus.Cancelled, UserRole.Client) => true,
 
-                (OrderStatus.Confirmed, OrderStatus.Cooking) => true,
-                (OrderStatus.Confirmed, OrderStatus.Cancelled) => true,
+                (OrderStatus.Created, OrderStatus.Confirmed, UserRole.Restaurant) => true,
+                (OrderStatus.Created, OrderStatus.Cancelled, UserRole.Restaurant) => true,
+                (OrderStatus.Confirmed, OrderStatus.Cooking, UserRole.Restaurant) => true,
+                (OrderStatus.Confirmed, OrderStatus.Cancelled, UserRole.Restaurant) => true,
+                (OrderStatus.Cooking, OrderStatus.ReadyForPickup, UserRole.Restaurant) => true,
 
-                (OrderStatus.Cooking, OrderStatus.ReadyForPickup) => true,
+                (OrderStatus.ReadyForPickup, OrderStatus.inDelivery, UserRole.Courier) => true,
+                (OrderStatus.inDelivery, OrderStatus.Delivered, UserRole.Courier) => true,
 
-                (OrderStatus.ReadyForPickup, OrderStatus.inDelivery) => true,
-
-                (OrderStatus.inDelivery, OrderStatus.Delivered) => true,
-
+                // Админу можно всё, остальное запрещено
+                (_, _, UserRole.Admin) => true,
                 _ => false
             };
 
             if (!isValidTransition)
             {
-                throw new InvalidOperationException($"You cannot change the order status from {Status} to {newStatus}.");
+                throw new InvalidOperationException($"Role {role} cannot change order status from {Status} to {newStatus}.");
             }
 
             Status = newStatus;
@@ -65,7 +66,7 @@ namespace DeliveryApp.Domain.Entities
             }
 
             CourierId = courierId;
-            ChangeStatus(OrderStatus.inDelivery);
+            ChangeStatus(OrderStatus.inDelivery, UserRole.Courier);
         }
     }
 }
