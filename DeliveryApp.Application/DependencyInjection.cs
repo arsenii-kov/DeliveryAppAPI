@@ -10,6 +10,7 @@ namespace DeliveryApp.Application
         {
             services.AddScoped<IOrderService, OrderService>();
             services.AddScoped<IRestaurantService, RestaurantService>();
+            services.AddScoped<ICourierService, CourierService>();
 
             return services;
         }

@@ -60,6 +60,11 @@ namespace DeliveryApp.Application.Services
                     throw new Exception("Quantity must be greater than zero");
                 }
 
+                if (!menuItem.IsAvailable)
+                {
+                    throw new Exception($"Dish '{menuItem.Name}' is currently not available");
+                }
+
                 // Расчет цены и добавление позиций заказа в список
                 var itemPrice = menuItem.Price * item.Quantity;
                 totalAmount += itemPrice;
