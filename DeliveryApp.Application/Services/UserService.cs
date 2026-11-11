@@ -1,0 +1,104 @@
+﻿using DeliveryApp.Application.DTOs.Users;
+using DeliveryApp.Application.Interfaces;
+using DeliveryApp.Application.Interfaces.ServiceInterfaces;
+using DeliveryApp.Domain.Entities;
+
+namespace DeliveryApp.Application.Services
+{
+    public class UserService : IUserService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IPasswordHasher _passwordHasher;
+
+        public UserService(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher)
+        {
+            _unitOfWork = unitOfWork;
+            _passwordHasher = passwordHasher;
+        }
+
+        public async Task<UserDto> RegisterAsync(RegisterUserDto dto)
+        {
+            var isExist = await _unitOfWork.Users.EmailExistsAsync(dto.Email);
+            if (isExist)
+            {
+                throw new InvalidOperationException("User with this email already exists");
+            }
+
+            var hash = _passwordHasher.HashPassword(dto.Password);
+
+            var newUser = new User
+            {
+                Name = dto.Name,
+                Email = dto.Email,
+                PasswordHash = hash,
+                PhoneNumber = dto.PhoneNumber,
+                Role = dto.Role,
+                RestaurantId = dto.RestaurantId,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            await _unitOfWork.Users.CreateAsync(newUser);
+            await _unitOfWork.SaveChangesAsync();
+
+            return new UserDto
+            {
+                Id = newUser.Id,
+                Name = newUser.Name,
+                Email = newUser.Email,
+                PhoneNumber = newUser.PhoneNumber,
+                Role = newUser.Role,
+                RestaurantId = newUser.RestaurantId,
+                CreatedAt = newUser.CreatedAt,
+            };
+        }
+
+        public async Task<UserDto> LoginAsync(LoginDto dto)
+        {
+            var user = await _unitOfWork.Users.GetByEmailAsync(dto.Email);
+
+            if (user == null)
+            {
+                throw new UnauthorizedAccessException("Invalid email or password");
+            }
+
+            bool verifiedPassword = _passwordHasher.VerifyPassword(dto.Password, user.PasswordHash);
+
+            if (!verifiedPassword)
+            {
+                throw new UnauthorizedAccessException("Invalid email or password");
+            }
+
+            return new UserDto
+            {
+                Id = user.Id,
+                Name = user.Name,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                Role = user.Role,
+                RestaurantId = user.RestaurantId,
+                CreatedAt = user.CreatedAt,
+            };
+        }
+
+        public async Task<UserDto?> GetUserByIdAsync(Guid id)
+        {
+            var user = await _unitOfWork.Users.GetByIdAsync(id);
+
+            if (user == null)
+            {
+                return null;
+            }
+
+            return new UserDto
+            {
+                Id = user.Id,
+                Name = user.Name,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                Role = user.Role,
+                RestaurantId = user.RestaurantId,
+                CreatedAt = user.CreatedAt,
+            };
+        }
+    }
+}

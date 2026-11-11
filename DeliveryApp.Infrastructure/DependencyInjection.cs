@@ -1,4 +1,5 @@
 ﻿using DeliveryApp.Application.Interfaces;
+using DeliveryApp.Infrastructure.Authentication;
 using DeliveryApp.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,8 @@ namespace DeliveryApp.Infrastructure
             services.AddScoped<IMenuItemRepository, MenuItemRepository>();
 
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+            services.AddSingleton<IPasswordHasher, PasswordHasher>();
 
             return services;
         }
