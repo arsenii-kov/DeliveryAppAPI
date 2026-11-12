@@ -167,9 +167,9 @@ namespace DeliveryApp.Application.Services
         {
             var order = await _unitOfWork.Orders.GetByIdAsync(id);
 
-            if (order == null) 
-            { 
-                return false; 
+            if (order == null)
+            {
+                return false;
             }
 
             if (order.Status != OrderStatus.Created)
@@ -186,7 +186,7 @@ namespace DeliveryApp.Application.Services
         public async Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, UserRole userRole)
         {
             var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
-            
+
             if (order == null)
             {
                 throw new KeyNotFoundException("Order not found");
@@ -194,6 +194,45 @@ namespace DeliveryApp.Application.Services
 
             order.ChangeStatus(newstatus, userRole);
             await _unitOfWork.SaveChangesAsync();
+        }
+
+        public async Task<OrderDto> AssignCourierAsync(Guid orderId, Guid courierId)
+        {
+            var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
+
+            if (order == null)
+            {
+                throw new KeyNotFoundException("Order not found");
+            }
+
+            var courier = await _unitOfWork.Couriers.GetCourierWithActiveOrdersAsync(courierId);
+
+            if (courier == null)
+            {
+                throw new KeyNotFoundException("Courier not found");
+            }
+
+            if (!courier.IsActive)
+            {
+                throw new InvalidOperationException("Courier is currently not active/on shift");
+            }
+
+            if (courier.Orders.Count >= 2)
+            {
+                throw new InvalidOperationException("Courier is busy");
+            }
+
+            order.AssignCourier(courier.Id);
+            await _unitOfWork.SaveChangesAsync();
+
+            return new OrderDto
+            {
+                Id = order.Id,
+                Status = order.Status.ToString(),
+                CreatedAt = order.CreatedAt,
+                TotalAmount = order.TotalAmount,
+            };
+
         }
     }
 }

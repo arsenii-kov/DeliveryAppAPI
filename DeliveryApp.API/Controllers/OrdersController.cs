@@ -66,11 +66,11 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpPatch("{id:guid}/status")]
-        public async Task<IActionResult> UpdateOrderStatus(Guid id, [FromBody] UpdateOrderStatusDto dto, UserRole userRole)
+        public async Task<IActionResult> UpdateOrderStatus(Guid id, [FromBody] UpdateOrderStatusDto dto)
         {
             try
             {
-                await _orderService.UpdateStatusAsync(id, dto.Status, userRole);
+                await _orderService.UpdateStatusAsync(id, dto.Status, dto.UserRole);
                 return Ok(new { message = $"Order status successfully updated to {dto.Status}" });
             }
             catch (KeyNotFoundException ex)
@@ -85,7 +85,24 @@ namespace DeliveryApp.API.Controllers
             {
                 return StatusCode(500, new { message = "An error occurred while updating status.", detail = ex.Message });
             }
+        }
 
+        [HttpPatch("{orderId:guid}/assign-courier/{courierId:guid}")]
+        public async Task<IActionResult> AssignCourier(Guid orderId, Guid courierId)
+        {
+            try
+            {
+                var result = await _orderService.AssignCourierAsync(orderId, courierId);
+                return Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
     }
 }
