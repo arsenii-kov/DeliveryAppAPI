@@ -24,7 +24,11 @@ namespace DeliveryApp.API.Controllers
                 var createdOrder = await _orderService.CreateOrderAsync(dto);
                 return CreatedAtAction(nameof(GetOrderById), new { id = createdOrder.Id }, createdOrder);
             }
-            catch (Exception ex)
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
@@ -100,6 +104,28 @@ namespace DeliveryApp.API.Controllers
                 return NotFound(new { message = ex.Message });
             }
             catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPatch("{orderId:guid}/complete/{courierId:guid}")]
+        public async Task<IActionResult> CompleteDelivery(Guid orderId, Guid courierId)
+        {
+            try
+            {
+                var result = await _orderService.CompleteDeliveryAsync(orderId, courierId);
+                return Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new {message = ex.Message});
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }

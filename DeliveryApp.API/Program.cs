@@ -1,8 +1,11 @@
-using DeliveryApp.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
-using DeliveryApp.Infrastructure;
 using DeliveryApp.Application;
+using DeliveryApp.Application.Validators.Orders;
+using DeliveryApp.Infrastructure;
+using DeliveryApp.Infrastructure.Data;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +18,8 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddFluentValidationAutoValidation();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();

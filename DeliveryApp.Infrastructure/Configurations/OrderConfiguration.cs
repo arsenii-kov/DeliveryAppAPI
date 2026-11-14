@@ -31,6 +31,10 @@ namespace DeliveryApp.Infrastructure.Configurations
                 .IsRequired();
             builder.Property(o => o.DeliveredAt)
                 .IsRequired(false);
+            builder.Property(o => o.Latitude)
+                .IsRequired();
+            builder.Property(o => o.Longitude)
+                .IsRequired();
 
             builder.HasOne(o => o.Client)
                 .WithMany()

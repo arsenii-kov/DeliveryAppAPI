@@ -17,6 +17,8 @@ namespace DeliveryApp.Infrastructure.Configurations
             builder.Property(c => c.IsActive)
                 .IsRequired()
                 .HasDefaultValue(false);
+            builder.Property( c => c.TotalEarnings)
+                .HasPrecision(18, 2);
 
             builder.HasOne(c => c.User)
                 .WithOne()

@@ -10,5 +10,8 @@ namespace DeliveryApp.Application.DTOs.Couriers
         public bool IsActive { get; set; }
         public double? CurrentLatitude { get; set; }
         public double? CurrentLongitude { get; set; }
+        public int? CompletedOrders { get; set; }
+        public decimal? TotalEarnings { get; set; }
+
     }
 }

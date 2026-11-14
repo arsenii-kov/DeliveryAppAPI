@@ -28,6 +28,9 @@ namespace DeliveryApp.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("CompletedOrders")
+                        .HasColumnType("integer");
+
                     b.Property<double?>("CurrentLatitude")
                         .HasColumnType("double precision");
 
@@ -38,6 +41,10 @@ namespace DeliveryApp.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
+
+                    b.Property<decimal>("TotalEarnings")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -121,6 +128,12 @@ namespace DeliveryApp.Infrastructure.Data.Migrations
                     b.Property<decimal>("DeliveryFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
 
                     b.Property<Guid>("RestaurantId")
                         .HasColumnType("uuid");

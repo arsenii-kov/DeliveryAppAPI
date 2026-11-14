@@ -21,19 +21,19 @@ namespace DeliveryApp.Application.Services
 
             if (user == null)
             {
-                throw new Exception("The user was not found");
+                throw new KeyNotFoundException("The user was not found");
             }
 
             var restaurant = await _unitOfWork.Restaurants.GetByIdAsync(dto.RestaurantId);
 
             if (restaurant == null)
             {
-                throw new Exception("The restaurant was not found");
+                throw new KeyNotFoundException("The restaurant was not found");
             }
 
             if (dto.OrderItems == null || !dto.OrderItems.Any())
             {
-                throw new Exception("You cannot create an order without at least one dish.");
+                throw new InvalidOperationException("You cannot create an order without at least one dish.");
             }
 
 
@@ -47,22 +47,22 @@ namespace DeliveryApp.Application.Services
 
                 if (menuItem == null)
                 {
-                    throw new Exception("Dish not found");
+                    throw new KeyNotFoundException("Dish not found");
                 }
 
                 if (menuItem.RestaurantId != restaurant.Id)
                 {
-                    throw new Exception("The dish does not belong to this restaurant");
+                    throw new InvalidOperationException("The dish does not belong to this restaurant");
                 }
 
                 if (item.Quantity <= 0)
                 {
-                    throw new Exception("Quantity must be greater than zero");
+                    throw new InvalidOperationException("Quantity must be greater than zero");
                 }
 
                 if (!menuItem.IsAvailable)
                 {
-                    throw new Exception($"Dish '{menuItem.Name}' is currently not available");
+                    throw new InvalidOperationException($"Dish '{menuItem.Name}' is currently not available");
                 }
 
                 // Расчет цены и добавление позиций заказа в список
@@ -85,10 +85,14 @@ namespace DeliveryApp.Application.Services
                 RestaurantId = restaurant.Id,
                 DeliveryAddress = dto.DeliveryAddress,
                 TotalAmount = totalAmount,
+                Latitude = dto.Latitude,
+                Longitude = dto.Longitude,
                 Status = OrderStatus.Created,
                 CreatedAt = DateTime.UtcNow,
                 Items = orderItems,
             };
+
+            order.CalculateDeliveryFee(restaurant.Latitude, restaurant.Longitude);
 
             await _unitOfWork.Orders.CreateAsync(order);
             await _unitOfWork.SaveChangesAsync();
@@ -106,6 +110,7 @@ namespace DeliveryApp.Application.Services
                 Status = order.Status.ToString(),
                 CreatedAt = order.CreatedAt,
                 TotalAmount = order.TotalAmount,
+                DeliveryFee = order.DeliveryFee,
             };
         }
 
@@ -132,6 +137,7 @@ namespace DeliveryApp.Application.Services
                 Status = order.Status.ToString(),
                 CreatedAt = order.CreatedAt,
                 TotalAmount = order.TotalAmount,
+                DeliveryFee = order.DeliveryFee,
             };
         }
 
@@ -158,6 +164,7 @@ namespace DeliveryApp.Application.Services
                 Status = o.Status.ToString(),
                 CreatedAt = o.CreatedAt,
                 TotalAmount = o.TotalAmount,
+                DeliveryFee = o.DeliveryFee,
             })
             .ToList();
         }
@@ -231,8 +238,38 @@ namespace DeliveryApp.Application.Services
                 Status = order.Status.ToString(),
                 CreatedAt = order.CreatedAt,
                 TotalAmount = order.TotalAmount,
+                DeliveryFee = order.DeliveryFee,
             };
+        }
 
+        public async Task<OrderDto> CompleteDeliveryAsync(Guid orderId, Guid courierId)
+        {
+            var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
+            
+            if (order == null)
+            {
+                throw new KeyNotFoundException("Order not found");
+            }
+
+            var courier = await _unitOfWork.Couriers.GetByIdAsync(courierId);
+
+            if (courier == null)
+            {
+                throw new KeyNotFoundException("Courier not found");
+            }
+
+            order.CompleteDelivery(courier.Id);
+            courier.AddDeliveryReward(order.DeliveryFee);
+            await _unitOfWork.SaveChangesAsync();
+
+            return new OrderDto
+            {
+                Id = order.Id,
+                Status = order.Status.ToString(),
+                CreatedAt = order.CreatedAt,
+                TotalAmount = order.TotalAmount,
+                DeliveryFee = order.DeliveryFee,
+            };
         }
     }
 }

@@ -44,6 +44,8 @@ namespace DeliveryApp.Application.Services
                 IsActive = courier.IsActive,
                 CurrentLatitude = courier.CurrentLatitude,
                 CurrentLongitude= courier.CurrentLongitude,
+                CompletedOrders = courier.CompletedOrders,
+                TotalEarnings = courier.TotalEarnings, 
             };
         }
         
@@ -64,6 +66,8 @@ namespace DeliveryApp.Application.Services
                 IsActive = courier.IsActive,
                 CurrentLatitude = courier.CurrentLatitude,
                 CurrentLongitude = courier.CurrentLongitude,
+                CompletedOrders = courier.CompletedOrders,
+                TotalEarnings = courier.TotalEarnings,
             };
         }
 
