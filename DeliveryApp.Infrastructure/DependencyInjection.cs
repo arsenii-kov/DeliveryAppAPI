@@ -1,13 +1,14 @@
 ﻿using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Infrastructure.Authentication;
 using DeliveryApp.Infrastructure.Repositories;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DeliveryApp.Infrastructure
 {
     public static class DependencyInjection
     {
-        public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+        public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
@@ -20,6 +21,9 @@ namespace DeliveryApp.Infrastructure
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             services.AddSingleton<IPasswordHasher, PasswordHasher>();
+
+            services.Configure<JwtOptions>(configuration.GetSection("JwtSettings"));
+            services.AddScoped<IJwtProvider, JwtProvider>();
 
             return services;
         }

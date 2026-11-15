@@ -6,6 +6,6 @@ namespace DeliveryApp.Application.Interfaces.ServiceInterfaces
     {
         Task<UserDto> RegisterAsync(RegisterUserDto dto);
         Task<UserDto?> GetUserByIdAsync(Guid id);
-        Task<UserDto> LoginAsync(LoginDto dto);
+        Task<AuthResponseDto> LoginAsync(LoginDto dto);
     }
 }

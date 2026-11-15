@@ -9,11 +9,13 @@ namespace DeliveryApp.Application.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IPasswordHasher _passwordHasher;
+        private readonly IJwtProvider _jwtProvider;
 
-        public UserService(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher)
+        public UserService(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher, IJwtProvider jwtProvider)
         {
             _unitOfWork = unitOfWork;
             _passwordHasher = passwordHasher;
+            _jwtProvider = jwtProvider;
         }
 
         public async Task<UserDto> RegisterAsync(RegisterUserDto dto)
@@ -52,7 +54,7 @@ namespace DeliveryApp.Application.Services
             };
         }
 
-        public async Task<UserDto> LoginAsync(LoginDto dto)
+        public async Task<AuthResponseDto> LoginAsync(LoginDto dto)
         {
             var user = await _unitOfWork.Users.GetByEmailAsync(dto.Email);
 
@@ -68,15 +70,21 @@ namespace DeliveryApp.Application.Services
                 throw new UnauthorizedAccessException("Invalid email or password");
             }
 
-            return new UserDto
+            var token = _jwtProvider.GenerateToken(user);
+
+            return new AuthResponseDto
             {
-                Id = user.Id,
-                Name = user.Name,
-                Email = user.Email,
-                PhoneNumber = user.PhoneNumber,
-                Role = user.Role,
-                RestaurantId = user.RestaurantId,
-                CreatedAt = user.CreatedAt,
+                Token = token,
+                User = new UserDto
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Email = user.Email,
+                    PhoneNumber = user.PhoneNumber,
+                    Role = user.Role,
+                    RestaurantId = user.RestaurantId,
+                    CreatedAt = user.CreatedAt,
+                }
             };
         }
 

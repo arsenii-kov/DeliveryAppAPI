@@ -31,11 +31,6 @@ namespace DeliveryApp.Application.Services
                 throw new KeyNotFoundException("The restaurant was not found");
             }
 
-            if (dto.OrderItems == null || !dto.OrderItems.Any())
-            {
-                throw new InvalidOperationException("You cannot create an order without at least one dish.");
-            }
-
 
             decimal totalAmount = 0;
             var orderItems = new List<OrderItem>();
@@ -53,11 +48,6 @@ namespace DeliveryApp.Application.Services
                 if (menuItem.RestaurantId != restaurant.Id)
                 {
                     throw new InvalidOperationException("The dish does not belong to this restaurant");
-                }
-
-                if (item.Quantity <= 0)
-                {
-                    throw new InvalidOperationException("Quantity must be greater than zero");
                 }
 
                 if (!menuItem.IsAvailable)
