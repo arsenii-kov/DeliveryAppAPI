@@ -76,5 +76,19 @@ namespace DeliveryApp.API.Controllers
                 return NotFound(new { message = ex.Message });
             }
         }
+
+        [HttpPut("menu-items/{menuItemId:guid}")]
+        public async Task<IActionResult> UpdateMenuItem(Guid menuItemId, UpdateMenuItemDto dto)
+        {
+            try
+            {
+                var menuItem = await _restaurantService.UpdateMenuItemAsync(menuItemId, dto);
+                return Ok(new {menuItem});
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new {message = ex.Message});
+            }
+        }
     }
 }

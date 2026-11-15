@@ -15,7 +15,7 @@ namespace DeliveryApp.Application
             services.AddScoped<ICourierService, CourierService>();
             services.AddScoped<IUserService, UserService>();
 
-            services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+            services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());    
 
             return services;
         }

@@ -134,5 +134,32 @@ namespace DeliveryApp.Application.Services
 
             return menuItem.IsAvailable;
         }
+
+        public async Task<MenuItemDto> UpdateMenuItemAsync(Guid menuItemId, UpdateMenuItemDto dto)
+        {
+            var menuItem = await _unitOfWork.MenuItems.GetByIdAsync(menuItemId);
+
+            if(menuItem == null)
+            {
+                throw new KeyNotFoundException("Menu item not found");
+            }
+
+            menuItem.Name = dto.Name;
+            menuItem.Description = dto.Description;
+            menuItem.Price = dto.Price;
+
+            await _unitOfWork.SaveChangesAsync();
+
+            return new MenuItemDto
+            {
+                Id = menuItem.Id,
+                Name = menuItem.Name,
+                Description = menuItem.Description,
+                Price = menuItem.Price,
+                Category = menuItem.Category,
+                IsAvailable = menuItem.IsAvailable,
+            };
+        }
+        
     }
 }

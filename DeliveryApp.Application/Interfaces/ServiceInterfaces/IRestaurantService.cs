@@ -9,5 +9,6 @@ namespace DeliveryApp.Application.Interfaces.ServiceInterfaces
         Task<RestaurantDto> CreateRestaurantAsync(CreateRestaurantDto dto);
         Task<MenuItemDto> CreateMenuItemAsync(Guid restaurantId, CreateMenuItemDto dto);
         Task<bool> ToggleMenuItemAvailabilityAsync(Guid menuItemId);
+        Task<MenuItemDto> UpdateMenuItemAsync(Guid menuItemId, UpdateMenuItemDto dto);
     }
 }
