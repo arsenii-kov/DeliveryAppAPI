@@ -1,7 +1,9 @@
 ﻿using DeliveryApp.Application.DTOs.Orders;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace DeliveryApp.API.Controllers
 {
@@ -16,12 +18,21 @@ namespace DeliveryApp.API.Controllers
             _orderService = orderService;
         }
 
+
         [HttpPost]
+        [Authorize(Roles = "Client")]
         public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto dto)
         {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var clientId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
             try
             {
-                var createdOrder = await _orderService.CreateOrderAsync(dto);
+                var createdOrder = await _orderService.CreateOrderAsync(clientId, dto);
                 return CreatedAtAction(nameof(GetOrderById), new { id = createdOrder.Id }, createdOrder);
             }
             catch (KeyNotFoundException ex)
@@ -36,50 +47,158 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [Authorize(Roles = "Client, Restaurant, Admin")]
         public async Task<IActionResult> GetOrderById(Guid id)
         {
-            var order = await _orderService.GetOrderByIdAsync(id);
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userRoleClaim = User.FindFirstValue(ClaimTypes.Role);
 
-            if (order == null)
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId) ||
+                string.IsNullOrEmpty(userRoleClaim) || !Enum.TryParse<UserRole>(userRoleClaim, out var userRole))
             {
-                return NotFound(new { message = $"Order with ID {id} not found." });
+                return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            return Ok(order);
+            Guid? userRestaurantId = null;
+            if (userRole == UserRole.Restaurant)
+            {
+                var userRestaurantIdClaim = User.FindFirstValue("RestaurantId");
+                if (string.IsNullOrEmpty(userRestaurantIdClaim) || !Guid.TryParse(userRestaurantIdClaim, out var parsedRestaurantId))
+                {
+                    return Unauthorized(new { message = "Invalid token claims." });
+                }
+                userRestaurantId = parsedRestaurantId;
+            }
+
+            try
+            {
+                var order = await _orderService.GetOrderByIdAsync(id, userRole, userId, userRestaurantId);
+
+                if (order == null)
+                {
+                    return NotFound(new { message = $"Order with ID {id} not found." });
+                }
+
+                return Ok(order);
+            }
+            catch(UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+            }
         }
 
-        [HttpGet("user/{userId:guid}")]
-        public async Task<IActionResult> GetAllUserOrders(Guid userId)
+        [HttpGet("my")]
+        [Authorize(Roles = "Client")]
+        public async Task<IActionResult> GetMyOrders()
         {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
             var orders = await _orderService.GetAllUserOrdersAsync(userId);
 
             return Ok(orders);
         }
 
-        [HttpPost("{id:guid}/cancel")]
-        public async Task<IActionResult> CancelOrder(Guid id)
+        [HttpGet("restaurant/my")]
+        [Authorize(Roles = "Restaurant")]
+        public async Task<IActionResult> GetRestaurantOrders()
         {
-            var success = await _orderService.CancelOrderAsync(id);
+            var userRestaurantIdClaim = User.FindFirstValue("RestaurantId");
 
-            if (!success)
+            if (string.IsNullOrEmpty(userRestaurantIdClaim) || !Guid.TryParse(userRestaurantIdClaim, out var userRestaurantId))
             {
-                return BadRequest(new { message = "Unable to cancel order. It either does not exist or has already progressed beyond the created state." });
+                return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            return Ok(new { message = "Order successfully cancelled." });
+            var orders = await _orderService.GetAllRestaurantOrdersAsync(userRestaurantId);
+            return Ok(orders);
+        }
+
+        [HttpPost("{id:guid}/cancel")]
+        [Authorize(Roles = "Client, Restaurant, Admin")]
+        public async Task<IActionResult> CancelOrder(Guid id)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userRoleClaim = User.FindFirstValue(ClaimTypes.Role);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId) ||
+                string.IsNullOrEmpty(userRoleClaim) || !Enum.TryParse<UserRole>(userRoleClaim, out var userRole))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
+            Guid? userRestaurantId = null;
+            if (userRole == UserRole.Restaurant)
+            {
+                var userRestaurantIdClaim = User.FindFirstValue("RestaurantId");
+                if (string.IsNullOrEmpty(userRestaurantIdClaim) || !Guid.TryParse(userRestaurantIdClaim, out var parsedRestaurantId))
+                {
+                    return Unauthorized(new { message = "Invalid token claims." });
+                }
+                userRestaurantId = parsedRestaurantId;
+            }
+
+            try
+            {
+                var success = await _orderService.CancelOrderAsync(id, userId, userRole, userRestaurantId);
+
+                if (!success)
+                {
+                    return BadRequest(new { message = "Unable to cancel order. It either does not exist or has already progressed beyond the created state." });
+                }
+
+                return Ok(new { message = "Order successfully cancelled." });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         [HttpPatch("{id:guid}/status")]
+        [Authorize(Roles = "Client,Restaurant,Courier,Admin")]
         public async Task<IActionResult> UpdateOrderStatus(Guid id, [FromBody] UpdateOrderStatusDto dto)
         {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userRoleClaim = User.FindFirstValue(ClaimTypes.Role);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId) || 
+                string.IsNullOrEmpty(userRoleClaim) || !Enum.TryParse<UserRole>(userRoleClaim, out var userRole))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
+            Guid? userRestaurantId = null;
+            if (userRole == UserRole.Restaurant)
+            {
+                var restaurantIdClaim = User.FindFirstValue("RestaurantId");
+                if (string.IsNullOrEmpty(restaurantIdClaim) || !Guid.TryParse(restaurantIdClaim, out var parsedRestaurantId))
+                {
+                    return Unauthorized(new { message = "RestaurantId claim is missing for restaurant user." });
+                }
+                userRestaurantId = parsedRestaurantId;
+            }
+
             try
             {
-                await _orderService.UpdateStatusAsync(id, dto.Status, dto.UserRole);
+                await _orderService.UpdateStatusAsync(id, dto.Status, userId,userRole, userRestaurantId);
                 return Ok(new { message = $"Order status successfully updated to {dto.Status}" });
             }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
             }
             catch (InvalidOperationException ex)
             {
@@ -92,6 +211,7 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpPatch("{orderId:guid}/assign-courier/{courierId:guid}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AssignCourier(Guid orderId, Guid courierId)
         {
             try
@@ -109,12 +229,20 @@ namespace DeliveryApp.API.Controllers
             }
         }
 
-        [HttpPatch("{orderId:guid}/complete/{courierId:guid}")]
-        public async Task<IActionResult> CompleteDelivery(Guid orderId, Guid courierId)
+        [HttpPatch("{orderId:guid}/complete")]
+        [Authorize(Roles = "Courier")]
+        public async Task<IActionResult> CompleteDelivery(Guid orderId)
         {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
             try
             {
-                var result = await _orderService.CompleteDeliveryAsync(orderId, courierId);
+                var result = await _orderService.CompleteDeliveryAsync(orderId, userId);
                 return Ok(result);
             }
             catch (KeyNotFoundException ex)
@@ -128,6 +256,10 @@ namespace DeliveryApp.API.Controllers
             catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex) 
+            { 
+                return StatusCode(403, new { message = ex.Message }); 
             }
         }
     }

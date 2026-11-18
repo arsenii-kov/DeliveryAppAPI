@@ -23,5 +23,11 @@ namespace DeliveryApp.Infrastructure.Repositories
                 .Include(c => c.Orders.Where(o => o.Status != OrderStatus.Delivered && o.Status != OrderStatus.Cancelled))
                 .FirstOrDefaultAsync(c => c.Id == id);
         }
+
+        public async Task<Courier?> GetByUserIdAsync(Guid userId)
+        {
+            return await _context.Couriers
+                .FirstOrDefaultAsync(c => c.UserId == userId);
+        }
     }
 }

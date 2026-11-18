@@ -6,5 +6,6 @@ namespace DeliveryApp.Application.Interfaces
     {
         Task<Order?> GetOrderWithDetailsAsync(Guid id);
         Task<IReadOnlyList<Order>> GetOrdersByUserIdAsync(Guid userId);
+        Task<IReadOnlyList<Order>> GetOrdersByRestaurantIdAsync(Guid restaurantId);
     }
 }

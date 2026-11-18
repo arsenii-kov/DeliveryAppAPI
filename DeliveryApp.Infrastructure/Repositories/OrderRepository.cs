@@ -27,5 +27,13 @@ namespace DeliveryApp.Infrastructure.Repositories
                 .Where(o => o.ClientId == userId)
                 .ToListAsync();
         }
+
+        public async Task<IReadOnlyList<Order>> GetOrdersByRestaurantIdAsync(Guid restaurantId)
+        {
+            return await _context.Orders
+                .Include(o => o.Items)
+                .Where(o => o.RestaurantId == restaurantId)
+                .ToListAsync();
+        }
     }
 }

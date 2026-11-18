@@ -7,9 +7,6 @@ namespace DeliveryApp.Application.Validators.Orders
     {
         public CreateOrderDtoValidator()
         {
-            RuleFor(x => x.UserId)
-                .NotEmpty().WithMessage("UserId is required.");
-
             RuleFor(x => x.RestaurantId)
                 .NotEmpty().WithMessage("RestaurantId is required.");
 

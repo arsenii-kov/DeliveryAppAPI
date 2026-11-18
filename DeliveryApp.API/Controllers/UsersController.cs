@@ -1,6 +1,9 @@
 ﻿using DeliveryApp.Application.DTOs.Users;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
 
 namespace DeliveryApp.API.Controllers
 {
@@ -16,6 +19,7 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpPost("register")]
+        [AllowAnonymous]
         public async Task<IActionResult> Register([FromBody] RegisterUserDto dto)
         {
             try
@@ -30,6 +34,7 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpPost("login")]
+        [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
             try
@@ -44,6 +49,7 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetUserById([FromRoute] Guid id)
         {
             var user = await _userService.GetUserByIdAsync(id);
@@ -51,6 +57,26 @@ namespace DeliveryApp.API.Controllers
             if (user == null)
             {
                 return NotFound (new {message = $"User with ID: {id} not found."});
+            }
+
+            return Ok(user);
+        }
+
+        [HttpGet("me")]
+        [Authorize]
+        public async Task<IActionResult> GetMe()
+        {
+            var userIdСlaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdСlaim) || !Guid.TryParse(userIdСlaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
+            var user = await _userService.GetUserByIdAsync(userId);
+            
+            if (user == null)
+            {
+                return NotFound(new { message = "User not found." });
             }
 
             return Ok(user);

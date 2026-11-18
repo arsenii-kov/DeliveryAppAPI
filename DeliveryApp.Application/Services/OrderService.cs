@@ -3,6 +3,7 @@ using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Entities;
 using DeliveryApp.Domain.Enums;
+using System.Diagnostics.Metrics;
 
 namespace DeliveryApp.Application.Services
 {
@@ -14,10 +15,9 @@ namespace DeliveryApp.Application.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<OrderDto> CreateOrderAsync(CreateOrderDto dto)
+        public async Task<OrderDto> CreateOrderAsync(Guid clientId, CreateOrderDto dto)
         {
-            // Проверки
-            var user = await _unitOfWork.Users.GetByIdAsync(dto.UserId);
+            var user = await _unitOfWork.Users.GetByIdAsync(clientId);
 
             if (user == null)
             {
@@ -105,8 +105,7 @@ namespace DeliveryApp.Application.Services
         }
 
 
-
-        public async Task<OrderDto?> GetOrderByIdAsync(Guid id)
+        public async Task<OrderDto?> GetOrderByIdAsync(Guid id, UserRole userRole, Guid userId, Guid? userRestaurantId)
         {
             var order = await _unitOfWork.Orders.GetOrderWithDetailsAsync(id);
 
@@ -115,6 +114,22 @@ namespace DeliveryApp.Application.Services
                 return null;
             }
 
+            if(userRole == UserRole.Client)
+            {
+                if(order.ClientId != userId)
+                {
+                    throw new UnauthorizedAccessException("You can get only your own orders.");
+                }
+            }
+
+            if (userRole == UserRole.Restaurant)
+            {
+                if (order.RestaurantId != userRestaurantId)
+                {
+                    throw new UnauthorizedAccessException("You can only get your restaurant's orders.");
+                }
+            }
+           
             return new OrderDto
             {
                 Id = order.Id,
@@ -133,14 +148,13 @@ namespace DeliveryApp.Application.Services
 
 
         public async Task<IReadOnlyList<OrderDto>> GetAllUserOrdersAsync(Guid userId)
-        {
+        {   
             var orders = await _unitOfWork.Orders.GetOrdersByUserIdAsync(userId);
 
             if (orders == null)
             {
                 return new List<OrderDto>();
             }
-
 
             return orders.Select(o => new OrderDto
             {
@@ -159,8 +173,34 @@ namespace DeliveryApp.Application.Services
             .ToList();
         }
 
+        public async Task<IReadOnlyList<OrderDto>> GetAllRestaurantOrdersAsync(Guid restaurantId)
+        {
+            var orders = await _unitOfWork.Orders.GetOrdersByRestaurantIdAsync(restaurantId);
 
-        public async Task<bool> CancelOrderAsync(Guid id)
+            if (orders == null)
+            {
+                return new List<OrderDto>();
+            }
+            
+            return orders.Select(o => new OrderDto
+            {
+                Id = o.Id,
+                OrderItems = o.Items.Select(oi => new OrderItemDto
+                {
+                    Name = oi.MenuItemName,
+                    Price = oi.UnitPrice,
+                    Quantity = oi.Quantity,
+                }).ToList(),
+                Status = o.Status.ToString(),
+                CreatedAt = o.CreatedAt,
+                TotalAmount = o.TotalAmount,
+                DeliveryFee = o.DeliveryFee,
+            })
+            .ToList();
+        }
+
+
+        public async Task<bool> CancelOrderAsync(Guid id, Guid userId, UserRole userRole, Guid? userRestaurantId)
         {
             var order = await _unitOfWork.Orders.GetByIdAsync(id);
 
@@ -169,24 +209,48 @@ namespace DeliveryApp.Application.Services
                 return false;
             }
 
-            if (order.Status != OrderStatus.Created)
+            if (userRole == UserRole.Client && order.ClientId != userId)
             {
-                return false;
+                throw new UnauthorizedAccessException("You can only cancel your own orders.");
             }
 
-            order.Status = OrderStatus.Cancelled;
+            if (userRole == UserRole.Restaurant && order.RestaurantId != userRestaurantId)
+            {
+                throw new UnauthorizedAccessException("You can only cancel your restaurant's orders.");
+            }
+
+            order.ChangeStatus(OrderStatus.Cancelled, userRole);
 
             await _unitOfWork.SaveChangesAsync();
             return true;
         }
 
-        public async Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, UserRole userRole)
+        public async Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, Guid userId, UserRole userRole, Guid? userRestaurantId = null)
         {
             var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
 
             if (order == null)
             {
                 throw new KeyNotFoundException("Order not found");
+            }
+
+            if (userRole == UserRole.Client && order.ClientId != userId)
+            {
+                throw new UnauthorizedAccessException("You can only cancel your own orders.");
+            }
+
+            if (userRole == UserRole.Restaurant && order.RestaurantId != userRestaurantId)
+            {
+                throw new UnauthorizedAccessException("You can only manage orders for your own restaurant.");
+            }
+
+            if (userRole == UserRole.Courier)
+            {
+                var courier = await _unitOfWork.Couriers.GetByUserIdAsync(userId);
+                if (courier == null || order.CourierId != courier.Id)
+                {
+                    throw new UnauthorizedAccessException("You can only change the status of your own order.");
+                }
             }
 
             order.ChangeStatus(newstatus, userRole);
@@ -232,7 +296,7 @@ namespace DeliveryApp.Application.Services
             };
         }
 
-        public async Task<OrderDto> CompleteDeliveryAsync(Guid orderId, Guid courierId)
+        public async Task<OrderDto> CompleteDeliveryAsync(Guid orderId, Guid userId)
         {
             var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
             
@@ -240,12 +304,17 @@ namespace DeliveryApp.Application.Services
             {
                 throw new KeyNotFoundException("Order not found");
             }
-
-            var courier = await _unitOfWork.Couriers.GetByIdAsync(courierId);
+            
+            var courier = await _unitOfWork.Couriers.GetByUserIdAsync(userId);
 
             if (courier == null)
             {
                 throw new KeyNotFoundException("Courier not found");
+            }
+
+            if(order.CourierId != courier.Id)
+            {
+                throw new UnauthorizedAccessException("You can only complete your own deliveries.");
             }
 
             order.CompleteDelivery(courier.Id);

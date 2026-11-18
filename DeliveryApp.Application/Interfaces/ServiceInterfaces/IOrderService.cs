@@ -1,17 +1,18 @@
 ﻿using DeliveryApp.Application.DTOs.Orders;
+using DeliveryApp.Domain.Entities;
 using DeliveryApp.Domain.Enums;
 
 namespace DeliveryApp.Application.Interfaces.ServiceInterfaces
 {
     public interface IOrderService
     {
-        Task<OrderDto> CreateOrderAsync(CreateOrderDto dto);
-        Task<OrderDto?> GetOrderByIdAsync(Guid id);
+        Task<OrderDto> CreateOrderAsync(Guid clientId,CreateOrderDto dto);
+        Task<OrderDto?> GetOrderByIdAsync(Guid id, UserRole userRole, Guid userId, Guid? userRestaurantId = null);
         Task<IReadOnlyList<OrderDto>> GetAllUserOrdersAsync(Guid userId);
-        Task<bool> CancelOrderAsync(Guid id);
-        Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, UserRole userRole);
+        Task<IReadOnlyList<OrderDto>> GetAllRestaurantOrdersAsync(Guid restaurantId);
+        Task<bool> CancelOrderAsync(Guid id, Guid userId, UserRole userRole, Guid? userRestaurantId = null);
+        Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, Guid userId, UserRole userRole, Guid? userRestaurantId = null);
         Task<OrderDto> AssignCourierAsync(Guid orderId, Guid courierId);
         Task<OrderDto> CompleteDeliveryAsync(Guid orderId, Guid courierId);
-        
     }
 }
