@@ -1,16 +1,17 @@
 ﻿using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Domain.Entities;
+using DeliveryApp.Domain.Enums;
 using DeliveryApp.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeliveryApp.Infrastructure.Repositories
 {
-    public class OrderRepository : GenericRepository<Order>, IOrderRepository 
+    public class OrderRepository : GenericRepository<Order>, IOrderRepository
     {
 
         public OrderRepository(ApplicationDbContext context) : base(context) { }
 
-        public async Task<Order?> GetOrderWithDetailsAsync(Guid id) 
+        public async Task<Order?> GetOrderWithDetailsAsync(Guid id)
         {
             return await _context.Orders
                 .Include(o => o.Courier)
@@ -33,6 +34,18 @@ namespace DeliveryApp.Infrastructure.Repositories
             return await _context.Orders
                 .Include(o => o.Items)
                 .Where(o => o.RestaurantId == restaurantId)
+                .ToListAsync();
+        }
+
+        public async Task<IReadOnlyList<Order>> GetActiveCourierOrdersAsync(Guid courierId)
+        {
+            return await _context.Orders
+                .AsNoTracking()
+                .Include(o => o.Restaurant)
+                .Include(o => o.Items)
+                .Where(o => o.CourierId == courierId &&
+                           (o.Status == OrderStatus.ReadyForPickup || o.Status == OrderStatus.inDelivery))
+                .OrderBy(o => o.CreatedAt)
                 .ToListAsync();
         }
     }

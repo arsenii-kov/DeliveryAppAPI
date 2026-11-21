@@ -122,7 +122,7 @@ namespace DeliveryApp.Application.Services
 
             if (courier.UserId != userId)
             {
-                throw new UnauthorizedAccessException("You can only update location of your own account.");
+                throw new UnauthorizedAccessException("You can only update location of your own account."); 
             }
 
             courier.CurrentLatitude = dto.Latitude;

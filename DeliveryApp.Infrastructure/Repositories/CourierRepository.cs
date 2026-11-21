@@ -29,5 +29,6 @@ namespace DeliveryApp.Infrastructure.Repositories
             return await _context.Couriers
                 .FirstOrDefaultAsync(c => c.UserId == userId);
         }
+
     }
 }

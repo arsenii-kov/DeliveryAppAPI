@@ -4,6 +4,7 @@ using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Entities;
 using DeliveryApp.Domain.Enums;
 using System.Diagnostics.Metrics;
+using System.Net.Http.Headers;
 
 namespace DeliveryApp.Application.Services
 {
@@ -329,6 +330,38 @@ namespace DeliveryApp.Application.Services
                 TotalAmount = order.TotalAmount,
                 DeliveryFee = order.DeliveryFee,
             };
+        }
+
+        public async Task<IReadOnlyList<CourierDeliveryDto>> GetActiveCourierOrdersAsync(Guid userId)
+        {
+            var courier = await _unitOfWork.Couriers.GetByUserIdAsync(userId);
+
+            if (courier == null)
+            {
+                throw new KeyNotFoundException("Courier not found");
+            }
+
+            var orders = await _unitOfWork.Orders.GetActiveCourierOrdersAsync(courier.Id);
+
+            return orders.Select(o => new CourierDeliveryDto
+            {
+                OrderId = o.Id,
+                RestaurantName = o.Restaurant.Name,
+                RestaurantAddress = o.Restaurant.Address,
+                RestaurantLatitude = o.Restaurant.Latitude,
+                RestaurantLongitude = o.Restaurant.Longitude,
+                DeliveryAddress = o.DeliveryAddress,
+                Status = o.Status.ToString(),
+                DeliveryFee = o.DeliveryFee,
+                CreatedAt = o.CreatedAt,
+                OrderItems = o.Items.Select(oi => new OrderItemDto
+                {
+                    Name = oi.MenuItemName,
+                    Price = oi.UnitPrice,
+                    Quantity = oi.Quantity,
+                }).ToList(),
+            }).ToList();
+            
         }
     }
 }

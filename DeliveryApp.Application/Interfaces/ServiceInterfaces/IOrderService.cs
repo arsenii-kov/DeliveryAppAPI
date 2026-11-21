@@ -14,5 +14,6 @@ namespace DeliveryApp.Application.Interfaces.ServiceInterfaces
         Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, Guid userId, UserRole userRole, Guid? userRestaurantId = null);
         Task<OrderDto> AssignCourierAsync(Guid orderId, Guid courierId);
         Task<OrderDto> CompleteDeliveryAsync(Guid orderId, Guid courierId);
+        Task<IReadOnlyList<CourierDeliveryDto>> GetActiveCourierOrdersAsync(Guid userId);
     }
 }

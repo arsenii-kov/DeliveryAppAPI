@@ -259,7 +259,29 @@ namespace DeliveryApp.API.Controllers
             }
             catch (UnauthorizedAccessException ex) 
             { 
-                return StatusCode(403, new { message = ex.Message }); 
+                return StatusCode(403, new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("my-deliveries")]
+        [Authorize(Roles = "Courier")]
+        public async Task<IActionResult> GetMyDeliveries()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
+            try
+            {
+                var deliveries = await _orderService.GetActiveCourierOrdersAsync(userId);
+                return Ok(deliveries);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new {message = ex.Message});
             }
         }
     }
