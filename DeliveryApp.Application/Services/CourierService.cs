@@ -91,13 +91,18 @@ namespace DeliveryApp.Application.Services
             }).ToList();
         }
 
-        public async Task<bool> ToggleWorkingStatusAsync(Guid id)
+        public async Task<bool> ToggleWorkingStatusAsync(Guid courierId, Guid userId)
         {
-            var courier = await _unitOfWork.Couriers.GetByIdAsync(id);
+            var courier = await _unitOfWork.Couriers.GetByIdAsync(courierId);
 
             if (courier == null)
             {
                 throw new KeyNotFoundException("Courier not found");
+            }
+
+            if (courier.UserId != userId)
+            {
+                throw new UnauthorizedAccessException("You can only toggle status of your account.");
             }
 
             courier.IsActive = !courier.IsActive;
@@ -106,13 +111,18 @@ namespace DeliveryApp.Application.Services
             return courier.IsActive;
         }
 
-        public async Task UpdateLocationAsync(Guid id, UpdateCourierLocationDto dto)
+        public async Task UpdateLocationAsync(Guid id, UpdateCourierLocationDto dto, Guid userId)
         {
             var courier = await _unitOfWork.Couriers.GetByIdAsync(id);
 
             if (courier == null)
             {
                 throw new KeyNotFoundException("Courier not found");
+            }
+
+            if (courier.UserId != userId)
+            {
+                throw new UnauthorizedAccessException("You can only update location of your own account.");
             }
 
             courier.CurrentLatitude = dto.Latitude;

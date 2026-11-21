@@ -119,13 +119,18 @@ namespace DeliveryApp.Application.Services
             };
         }
 
-        public async Task<bool> ToggleMenuItemAvailabilityAsync(Guid menuItemId)
+        public async Task<bool> ToggleMenuItemAvailabilityAsync(Guid menuItemId, Guid restaurantId)
         {
             var menuItem = await _unitOfWork.MenuItems.GetByIdAsync(menuItemId);
 
             if (menuItem == null)
             {
                 throw new KeyNotFoundException("Menu item not found");
+            }
+
+            if (menuItem.RestaurantId != restaurantId)
+            {
+                throw new UnauthorizedAccessException("You can only toggle menu items of your own restaurant.");
             }
 
             menuItem.IsAvailable = !menuItem.IsAvailable;
@@ -135,13 +140,18 @@ namespace DeliveryApp.Application.Services
             return menuItem.IsAvailable;
         }
 
-        public async Task<MenuItemDto> UpdateMenuItemAsync(Guid menuItemId, UpdateMenuItemDto dto)
+        public async Task<MenuItemDto> UpdateMenuItemAsync(Guid menuItemId, UpdateMenuItemDto dto, Guid restaurantId)
         {
             var menuItem = await _unitOfWork.MenuItems.GetByIdAsync(menuItemId);
 
             if(menuItem == null)
             {
                 throw new KeyNotFoundException("Menu item not found");
+            }
+
+            if (menuItem.RestaurantId != restaurantId)
+            {
+                throw new UnauthorizedAccessException("You can only toggle menu items of your own restaurant.");
             }
 
             menuItem.Name = dto.Name;

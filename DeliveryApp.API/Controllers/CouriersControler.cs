@@ -1,6 +1,8 @@
 ﻿using DeliveryApp.Application.DTOs.Couriers;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace DeliveryApp.API.Controllers
 {
@@ -16,6 +18,7 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpPost]
+        [Authorize (Roles = "Admin")]
         public async Task<IActionResult> CreateCourier([FromBody] CreateCourierDto dto)
         {
             try
@@ -30,6 +33,7 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetCourierById([FromRoute] Guid id)
         {
             var courier = await _courierService.GetCourierByIdAsync(id);
@@ -43,6 +47,7 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpGet("available")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetAvailableCouriers()
         {
             var couriers = await _courierService.GetAvailableCouriersAsync();
@@ -50,31 +55,56 @@ namespace DeliveryApp.API.Controllers
             return Ok(couriers);
         }
 
-        [HttpPatch("{id:guid}/toggle-status")]
-        public async Task<IActionResult> ToggleWorkingStatus([FromRoute] Guid id)
+        [HttpPatch("me/toggle-status")]
+        [Authorize(Roles = "Courier")]
+        public async Task<IActionResult> ToggleWorkingStatus([FromRoute] Guid courierId)
         {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
             try
             {
-                var isActive = await _courierService.ToggleWorkingStatusAsync(id);
+                var isActive = await _courierService.ToggleWorkingStatusAsync(courierId, userId);
                 return Ok(isActive);
             }
             catch (KeyNotFoundException ex)
             {
                 return NotFound (new {message = ex.Message});
             }
+            catch(UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+            }
         }
 
-        [HttpPatch("{id:guid}/location")]
-        public async Task<IActionResult> UpdateLocation([FromRoute] Guid id, [FromBody] UpdateCourierLocationDto dto)
+        [HttpPatch("{courierId:guid}/location")]
+        [Authorize(Roles = "Courier")]
+        public async Task<IActionResult> UpdateLocation([FromRoute] Guid courierId, [FromBody] UpdateCourierLocationDto dto)
         {
+
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
             try
             {
-                await _courierService.UpdateLocationAsync(id, dto);
+                await _courierService.UpdateLocationAsync(courierId, dto, userId);
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
             }
         }
     }
