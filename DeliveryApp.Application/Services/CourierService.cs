@@ -9,10 +9,12 @@ namespace DeliveryApp.Application.Services
     public class CourierService : ICourierService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IOrderNotificationService _notificationService;
 
-        public CourierService (IUnitOfWork unitOfWork)
+        public CourierService (IUnitOfWork unitOfWork, IOrderNotificationService notificationService)
         {
             _unitOfWork = unitOfWork;
+            _notificationService = notificationService;
         }
 
         public async Task<CourierDto> CreateCourierAsync(CreateCourierDto dto)
@@ -129,6 +131,17 @@ namespace DeliveryApp.Application.Services
             courier.CurrentLongitude = dto.Longitude;
 
             await _unitOfWork.SaveChangesAsync();
+
+            var activeOrders = await _unitOfWork.Orders.GetActiveCourierOrdersAsync(courier.Id);
+
+            foreach (var order in activeOrders.Where(o => o.Status == OrderStatus.inDelivery))
+            {
+                await _notificationService.NotifyCourierLocationUpdatedAsync(
+                    order.Id,
+                    order.ClientId,
+                    dto.Latitude,
+                    dto.Longitude);
+            }
         }
     }
 }

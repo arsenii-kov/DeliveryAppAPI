@@ -3,17 +3,18 @@ using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Entities;
 using DeliveryApp.Domain.Enums;
-using System.Diagnostics.Metrics;
-using System.Net.Http.Headers;
 
 namespace DeliveryApp.Application.Services
 {
     public class OrderService : IOrderService
     {
         private readonly IUnitOfWork _unitOfWork;
-        public OrderService(IUnitOfWork unitOfWork)
+        private readonly IOrderNotificationService _notificationService;
+
+        public OrderService(IUnitOfWork unitOfWork, IOrderNotificationService notificationService)
         {
             _unitOfWork = unitOfWork;
+            _notificationService = notificationService;
         }
 
         public async Task<OrderDto> CreateOrderAsync(Guid clientId, CreateOrderDto dto)
@@ -88,8 +89,7 @@ namespace DeliveryApp.Application.Services
             await _unitOfWork.Orders.CreateAsync(order);
             await _unitOfWork.SaveChangesAsync();
 
-
-            return new OrderDto
+            var orderDto = new OrderDto
             {
                 Id = order.Id,
                 OrderItems = order.Items.Select(oi => new OrderItemDto
@@ -103,6 +103,10 @@ namespace DeliveryApp.Application.Services
                 TotalAmount = order.TotalAmount,
                 DeliveryFee = order.DeliveryFee,
             };
+
+            await _notificationService.NotifyOrderCreatedAsync(order.RestaurantId, orderDto);
+
+            return orderDto;
         }
 
 
@@ -203,7 +207,7 @@ namespace DeliveryApp.Application.Services
 
         public async Task<bool> CancelOrderAsync(Guid id, Guid userId, UserRole userRole, Guid? userRestaurantId)
         {
-            var order = await _unitOfWork.Orders.GetByIdAsync(id);
+            var order = await _unitOfWork.Orders.GetOrderWithDetailsAsync(id);
 
             if (order == null)
             {
@@ -223,12 +227,15 @@ namespace DeliveryApp.Application.Services
             order.ChangeStatus(OrderStatus.Cancelled, userRole);
 
             await _unitOfWork.SaveChangesAsync();
+
+            await _notificationService.NotifyOrderStatusChangedAsync(order.Id, order.ClientId, order.RestaurantId, order.Courier?.UserId, order.Status.ToString());
+
             return true;
         }
 
         public async Task UpdateStatusAsync(Guid orderId, OrderStatus newstatus, Guid userId, UserRole userRole, Guid? userRestaurantId = null)
         {
-            var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
+            var order = await _unitOfWork.Orders.GetOrderWithDetailsAsync(orderId);
 
             if (order == null)
             {
@@ -256,6 +263,8 @@ namespace DeliveryApp.Application.Services
 
             order.ChangeStatus(newstatus, userRole);
             await _unitOfWork.SaveChangesAsync();
+
+            await _notificationService.NotifyOrderStatusChangedAsync(order.Id, order.ClientId, order.RestaurantId, order.Courier?.UserId, order.Status.ToString());
         }
 
         public async Task<OrderDto> AssignCourierAsync(Guid orderId, Guid courierId)
@@ -287,6 +296,8 @@ namespace DeliveryApp.Application.Services
             order.AssignCourier(courier.Id);
             await _unitOfWork.SaveChangesAsync();
 
+            await _notificationService.NotifyOrderStatusChangedAsync(order.Id, order.ClientId, order.RestaurantId, courier.UserId, order.Status.ToString());
+
             return new OrderDto
             {
                 Id = order.Id,
@@ -295,6 +306,7 @@ namespace DeliveryApp.Application.Services
                 TotalAmount = order.TotalAmount,
                 DeliveryFee = order.DeliveryFee,
             };
+
         }
 
         public async Task<OrderDto> CompleteDeliveryAsync(Guid orderId, Guid userId)
