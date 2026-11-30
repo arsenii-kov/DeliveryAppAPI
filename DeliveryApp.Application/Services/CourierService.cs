@@ -10,11 +10,13 @@ namespace DeliveryApp.Application.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IOrderNotificationService _notificationService;
+        private readonly ICacheService _cacheService;
 
-        public CourierService (IUnitOfWork unitOfWork, IOrderNotificationService notificationService)
+        public CourierService (IUnitOfWork unitOfWork, IOrderNotificationService notificationService, ICacheService cacheService)
         {
             _unitOfWork = unitOfWork;
             _notificationService = notificationService;
+            _cacheService = cacheService;
         }
 
         public async Task<CourierDto> CreateCourierAsync(CreateCourierDto dto)
@@ -115,24 +117,53 @@ namespace DeliveryApp.Application.Services
 
         public async Task UpdateLocationAsync(Guid id, UpdateCourierLocationDto dto, Guid userId)
         {
-            var courier = await _unitOfWork.Couriers.GetByIdAsync(id);
-
-            if (courier == null)
+            //
+            var ownerCacheKey = $"courier:owner:{id}";
+            var ownerUserId = await _cacheService.GetAsync<Guid?>(ownerCacheKey);
+            
+            if (ownerUserId == null)
             {
-                throw new KeyNotFoundException("Courier not found");
-            }
+                var courier = await _unitOfWork.Couriers.GetByIdAsync(id);
+                if (courier == null)
+                {
+                    throw new KeyNotFoundException("Courier not found");
+                }
 
-            if (courier.UserId != userId)
+                ownerUserId = courier.UserId;
+                await _cacheService.SetAsync(ownerCacheKey, ownerUserId, TimeSpan.FromMinutes(10));
+            }
+            
+            if (ownerUserId != userId)
             {
                 throw new UnauthorizedAccessException("You can only update location of your own account."); 
             }
 
-            courier.CurrentLatitude = dto.Latitude;
-            courier.CurrentLongitude = dto.Longitude;
+            //
+            var locationCacheKey = $"courier:location:{id}";
+            var existingLocation = await _cacheService.GetAsync<CourierLocationCacheDto>(locationCacheKey);
 
-            await _unitOfWork.SaveChangesAsync();
+            var newLocation = new CourierLocationCacheDto
+            {
+                Latitude = dto.Latitude,
+                Longitude = dto.Longitude,
+                UpdatedAt = DateTime.UtcNow
+            };
 
-            var activeOrders = await _unitOfWork.Orders.GetActiveCourierOrdersAsync(courier.Id);
+            await _cacheService.SetAsync(locationCacheKey, newLocation, TimeSpan.FromMinutes(3));
+
+            if (existingLocation == null)
+            {
+                var courier = await _unitOfWork.Couriers.GetByIdAsync(id);
+                if (courier != null)
+                {
+                    courier.CurrentLatitude = dto.Latitude;
+                    courier.CurrentLongitude = dto.Longitude;
+                    await _unitOfWork.SaveChangesAsync();
+                }
+            }
+
+            // signalr
+            var activeOrders = await _unitOfWork.Orders.GetActiveCourierOrdersAsync(id);
 
             foreach (var order in activeOrders.Where(o => o.Status == OrderStatus.inDelivery))
             {
@@ -142,6 +173,44 @@ namespace DeliveryApp.Application.Services
                     dto.Latitude,
                     dto.Longitude);
             }
+        }
+
+        public async Task<CourierLocationCacheDto?> GetCourierLocationAsync(Guid courierId, Guid clientId)
+        {
+            var activeOrders = await _unitOfWork.Orders.GetActiveCourierOrdersAsync(courierId);
+
+            var hasActiveOrderWithClient = activeOrders.Any(o =>
+                o.ClientId == clientId &&
+                o.Status == OrderStatus.inDelivery);
+
+            if (!hasActiveOrderWithClient)
+            {
+                throw new UnauthorizedAccessException("You can only track a courier delivering your active order.");
+            }
+
+            //
+            var locationCacheKey = $"courier:location:{courierId}";
+            var cachedLocation = await _cacheService.GetAsync<CourierLocationCacheDto>(locationCacheKey);
+
+            if (cachedLocation != null)
+            {
+                return cachedLocation;
+            }
+
+            //
+            var courier = await _unitOfWork.Couriers.GetByIdAsync(courierId);
+
+            if (courier == null || courier.CurrentLatitude == null || courier.CurrentLongitude == null)
+            {
+                return null;
+            }
+
+            return new CourierLocationCacheDto
+            {
+                Latitude = courier.CurrentLatitude.Value,
+                Longitude = courier.CurrentLongitude.Value,
+                UpdatedAt = DateTime.UtcNow
+            };
         }
     }
 }

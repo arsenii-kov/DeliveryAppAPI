@@ -107,5 +107,28 @@ namespace DeliveryApp.API.Controllers
                 return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
             }
         }
+
+        [HttpGet("{courierId}/location")]
+        [Authorize(Roles = "Client")]
+        public async Task<IActionResult> GetCourierLocation(Guid courierId)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
+            var location = await _courierService.GetCourierLocationAsync(courierId, userId);
+
+            if (location == null)
+            {
+                return NotFound(new { message = "Courier location is currently unavailable." });
+            }
+
+            return Ok(location);
+        }
+
+
     }
 }

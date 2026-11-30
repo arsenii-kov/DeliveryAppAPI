@@ -1,5 +1,6 @@
 ﻿using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Infrastructure.Authentication;
+using DeliveryApp.Infrastructure.Caching;
 using DeliveryApp.Infrastructure.Repositories;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,16 @@ namespace DeliveryApp.Infrastructure
 
             services.Configure<JwtOptions>(configuration.GetSection("JwtSettings"));
             services.AddScoped<IJwtProvider, JwtProvider>();
+
+
+            // 1. Подключаем провайдер IDistributedCache поверх Redis (Memurai)
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = configuration.GetConnectionString("Redis");
+                options.InstanceName = "DeliveryApp_";
+            });
+
+            services.AddScoped<ICacheService, RedisCacheService>();
 
             return services;
         }

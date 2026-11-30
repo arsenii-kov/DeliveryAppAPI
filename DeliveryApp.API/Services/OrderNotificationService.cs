@@ -59,4 +59,5 @@ namespace DeliveryApp.API.Services
                 .Group($"user_{clientId}")
                 .SendAsync("CourierLocationUpdated", payload);
         }
+    }
 }

@@ -1,24 +1,40 @@
-﻿using DeliveryApp.Application.DTOs.Restaurants;
+﻿using DeliveryApp.Application.DTOs.Couriers;
+using DeliveryApp.Application.DTOs.Restaurants;
 using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Entities;
+using DeliveryApp.Domain.Enums;
 
 namespace DeliveryApp.Application.Services
 {
     public class RestaurantService : IRestaurantService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICacheService _cacheService;
 
-        public RestaurantService(IUnitOfWork unitOfWork)
+        public RestaurantService(IUnitOfWork unitOfWork, ICacheService cacheService)
         {
             _unitOfWork = unitOfWork;
+            _cacheService = cacheService;
         }
 
         public async Task<IReadOnlyList<RestaurantDto>> GetAllRestaurantsAsync()
         {
-            var restaurants = await _unitOfWork.Restaurants.GetActiveRestaurantsAsync();
+            var cacheKey = "restaurants:all";
 
-            return restaurants.Select(r => new RestaurantDto
+            var cachedRestaurants = await _cacheService.GetAsync<List<RestaurantDto>>(cacheKey);
+            if (cachedRestaurants != null)
+            {
+                return cachedRestaurants;
+            }
+
+            var restaurants = await _unitOfWork.Restaurants.GetActiveRestaurantsAsync(); 
+            if (restaurants == null)
+            {
+                return new List<RestaurantDto>();
+            }
+
+            var restaurantDtos = restaurants.Select(r => new RestaurantDto
             {
                 Id = r.Id,
                 Name = r.Name,
@@ -29,18 +45,29 @@ namespace DeliveryApp.Application.Services
                 MenuItems = null,
             })
             .ToList();
+                
+            await _cacheService.SetAsync(cacheKey, restaurantDtos, TimeSpan.FromMinutes(10));
+
+            return restaurantDtos;
         }
 
         public async Task<RestaurantDto?> GetRestaurantByIdAsync(Guid id)
         {
-            var restaurant = await _unitOfWork.Restaurants.GetRestaurantWithMenuAsync(id);
+            var cacheKey = $"restaurant:{id}";
 
+            var cachedRestaurant = await _cacheService.GetAsync<RestaurantDto>(cacheKey);
+            if (cachedRestaurant != null)
+            {
+                return cachedRestaurant; 
+            }
+
+            var restaurant = await _unitOfWork.Restaurants.GetRestaurantWithMenuAsync(id);
             if (restaurant == null)
             {
                 return null;
             }
 
-            return new RestaurantDto
+            var restaurantDto = new RestaurantDto
             {
                 Id = restaurant.Id,
                 Name = restaurant.Name,
@@ -48,7 +75,7 @@ namespace DeliveryApp.Application.Services
                 Latitude = restaurant.Latitude,
                 Longitude = restaurant.Longitude,
                 IsActive = restaurant.IsActive,
-                MenuItems = restaurant.MenuItems.Select(mi => new MenuItemDto
+                MenuItems = restaurant.MenuItems?.Select(mi => new MenuItemDto
                 {
                     Id = mi.Id,
                     Name = mi.Name,
@@ -58,6 +85,10 @@ namespace DeliveryApp.Application.Services
                     IsAvailable = mi.IsAvailable
                 }).ToList() ?? new List<MenuItemDto>()
             };
+
+            await _cacheService.SetAsync(cacheKey, restaurantDto, TimeSpan.FromMinutes(10));
+
+            return restaurantDto;
         }
 
         public async Task<RestaurantDto> CreateRestaurantAsync(CreateRestaurantDto dto)
@@ -73,6 +104,8 @@ namespace DeliveryApp.Application.Services
 
             await _unitOfWork.Restaurants.CreateAsync(restaurant);
             await _unitOfWork.SaveChangesAsync();
+
+            await _cacheService.RemoveAsync("restaurants:all");
 
             return new RestaurantDto
             {
@@ -108,6 +141,8 @@ namespace DeliveryApp.Application.Services
             await _unitOfWork.MenuItems.CreateAsync(menuItem);
             await _unitOfWork.SaveChangesAsync();
 
+            await _cacheService.RemoveAsync($"restaurant:{restaurantId}");
+
             return new MenuItemDto
             {
                 Id = menuItem.Id,
@@ -137,6 +172,8 @@ namespace DeliveryApp.Application.Services
 
             await _unitOfWork.SaveChangesAsync();
 
+            await _cacheService.RemoveAsync($"restaurant:{restaurantId}");
+
             return menuItem.IsAvailable;
         }
 
@@ -160,6 +197,8 @@ namespace DeliveryApp.Application.Services
 
             await _unitOfWork.SaveChangesAsync();
 
+            await _cacheService.RemoveAsync($"restaurant:{restaurantId}");
+
             return new MenuItemDto
             {
                 Id = menuItem.Id,
@@ -170,6 +209,7 @@ namespace DeliveryApp.Application.Services
                 IsAvailable = menuItem.IsAvailable,
             };
         }
-        
+
+       
     }
 }

@@ -9,5 +9,6 @@ namespace DeliveryApp.Application.Interfaces.ServiceInterfaces
         Task<IReadOnlyList<CourierDto>> GetAvailableCouriersAsync();
         Task<bool> ToggleWorkingStatusAsync (Guid courierId, Guid userId);
         Task UpdateLocationAsync (Guid id, UpdateCourierLocationDto dto, Guid userId);
+        Task<CourierLocationCacheDto?> GetCourierLocationAsync(Guid courierId, Guid clientId);
     }
 }

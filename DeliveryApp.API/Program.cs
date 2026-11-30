@@ -91,6 +91,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("SignalRTestPolicy", policy =>
+    {
+        policy.SetIsOriginAllowed(_ => true) 
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
+    
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -103,6 +116,8 @@ if (app.Environment.IsDevelopment())
 
 
 app.UseHttpsRedirection();
+
+app.UseCors("SignalRTestPolicy");
 
 app.UseAuthentication();
 

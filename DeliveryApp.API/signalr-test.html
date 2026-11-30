@@ -1,0 +1,137 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>DeliveryHub SignalR Tester</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <style>
+        body {
+            font-family: monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+        }
+
+        input, button {
+            padding: 8px;
+            margin: 5px 0;
+            font-family: monospace;
+        }
+
+        input {
+            width: 450px;
+            background: #2d2d2d;
+            color: #fff;
+            border: 1px solid #555;
+        }
+
+        button {
+            cursor: pointer;
+            background: #0e639c;
+            color: #fff;
+            border: none;
+        }
+
+            button:hover {
+                background: #1177bb;
+            }
+
+        #logs {
+            background: #111;
+            border: 1px solid #444;
+            padding: 15px;
+            height: 400px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .event {
+            color: #4ec9b0;
+        }
+
+        .error {
+            color: #f44747;
+        }
+
+        .info {
+            color: #9cdcfe;
+        }
+    </style>
+</head>
+<body>
+    <h2>DeliveryApp — SignalR Hub Tester</h2>
+
+    <div>
+        <label>URL хаба (проверь свой порт):</label><br>
+        <input type="text" id="hubUrl" value="https://localhost:7169/hubs/delivery">
+    </div>
+
+    <div>
+        <label>JWT Access Token (без слова Bearer):</label><br>
+        <input type="text" id="jwtToken" placeholder="Вставь токен из Swagger /login...">
+    </div>
+
+    <button onclick="connect()">Подключиться</button>
+    <button onclick="disconnect()">Отключиться</button>
+
+    <div id="logs"></div>
+
+    <script>
+        let connection = null;
+
+        function log(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const time = new Date().toLocaleTimeString();
+            logs.innerHTML += `<div class="${type}">[${time}] ${message}</div>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        async function connect() {
+            const url = document.getElementById('hubUrl').value;
+            const token = document.getElementById('jwtToken').value.trim();
+
+            if (!token) {
+                log("Вставь JWT-токен!", "error");
+                return;
+            }
+
+            // Создаём подключение и передаём accessTokenFactory (SignalR сам добавит ?access_token=...)
+            connection = new signalR.HubConnectionBuilder()
+                .withUrl(url, {
+                    accessTokenFactory: () => token
+                })
+                .withAutomaticReconnect()
+                .build();
+
+            // Подписываемся на все 3 события из OrderNotificationService
+            connection.on("OrderCreated", (order) => {
+                log("СОБЫТИЕ [OrderCreated]: " + JSON.stringify(order, null, 2), "event");
+            });
+
+            connection.on("OrderStatusChanged", (data) => {
+                log("СОБЫТИЕ [OrderStatusChanged]: " + JSON.stringify(data), "event");
+            });
+
+            connection.on("CourierLocationUpdated", (data) => {
+                log("СОБЫТИЕ [CourierLocationUpdated]: " + JSON.stringify(data), "event");
+            });
+
+            connection.onclose(err => log("Соединение закрыто. " + (err || ""), "error"));
+
+            try {
+                await connection.start();
+                log("Успешно подключено к DeliveryHub! ConnectionId: " + connection.connectionId, "info");
+            } catch (err) {
+                log("Ошибка подключения: " + err, "error");
+            }
+        }
+
+        async function disconnect() {
+            if (connection) {
+                await connection.stop();
+                log("Отключено вручную.", "info");
+            }
+        }
+    </script>
+</body>
+</html>
