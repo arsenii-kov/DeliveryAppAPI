@@ -63,13 +63,17 @@ namespace DeliveryApp.Domain.Entities
 
         public void AssignCourier(Guid courierId)
         {
-            if (Status != OrderStatus.ReadyForPickup)
+            if (CourierId != null)
             {
-                throw new InvalidOperationException("A courier can only pick up an order with the “ReadyForPickup” status.");
+                throw new InvalidOperationException("The order has already been assigned to another courier");
+            }
+
+            if (Status != OrderStatus.Confirmed && Status != OrderStatus.Cooking && Status != OrderStatus.ReadyForPickup)
+            {
+                throw new InvalidOperationException("A courier can not take an order with this status.");
             }
 
             CourierId = courierId;
-            ChangeStatus(OrderStatus.inDelivery, UserRole.Courier);
         }
 
         public void CompleteDelivery(Guid courierId)

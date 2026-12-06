@@ -2,6 +2,7 @@
 using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Entities;
+using DeliveryApp.Domain.Enums;
 
 namespace DeliveryApp.Application.Services
 {
@@ -34,8 +35,6 @@ namespace DeliveryApp.Application.Services
                 Email = dto.Email,
                 PasswordHash = hash,
                 PhoneNumber = dto.PhoneNumber,
-                Role = dto.Role,
-                RestaurantId = dto.RestaurantId,
                 CreatedAt = DateTime.UtcNow,
             };
 
@@ -106,6 +105,53 @@ namespace DeliveryApp.Application.Services
                 Role = user.Role,
                 RestaurantId = user.RestaurantId,
                 CreatedAt = user.CreatedAt,
+            };
+        }
+
+        public async Task<UserDto> UpdateUserRoleAsync(Guid userId, UpdateUserRoleDto dto)
+        {
+            var user = await _unitOfWork.Users.GetByIdAsync(userId);
+            if (user == null)
+            {
+                throw new KeyNotFoundException("User not found.");
+            }
+
+            if (dto.RestaurantId.HasValue)
+            {
+                var restaurant = await _unitOfWork.Restaurants.GetByIdAsync(dto.RestaurantId.Value);
+                if (restaurant == null)
+                {
+                    throw new KeyNotFoundException("Restaurant not found.");
+                }
+            }
+
+            if (dto.Role == UserRole.Restaurant && !dto.RestaurantId.HasValue)
+            {
+                throw new InvalidOperationException("RestaurantId is required for Restaurant role.");
+            }
+
+            user.Role = dto.Role;
+
+            if (dto.Role == UserRole.Restaurant)
+            {
+                user.RestaurantId = dto.RestaurantId;
+            }
+            else
+            {
+                user.RestaurantId = null;
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+
+            return new UserDto
+            {
+                Id = user.Id,
+                Name = user.Name,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                Role = user.Role,
+                RestaurantId = user.RestaurantId,
+                CreatedAt = user.CreatedAt
             };
         }
     }

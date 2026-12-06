@@ -109,6 +109,16 @@ namespace DeliveryApp.Application.Services
                 throw new UnauthorizedAccessException("You can only toggle status of your account.");
             }
 
+            if (courier.IsActive)
+            {
+                var activeOrders = await _unitOfWork.Orders.GetActiveCourierOrdersAsync(courier.Id);
+
+                if (activeOrders.Any())
+                {
+                    throw new InvalidOperationException("You cannot go offline while you have active orders.");
+                }
+            }
+
             courier.IsActive = !courier.IsActive;
 
             await _unitOfWork.SaveChangesAsync();

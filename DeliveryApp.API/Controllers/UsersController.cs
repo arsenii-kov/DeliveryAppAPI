@@ -81,5 +81,13 @@ namespace DeliveryApp.API.Controllers
 
             return Ok(user);
         }
+
+        [HttpPatch("{id}/role")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateUserRole(Guid id, [FromBody] UpdateUserRoleDto dto)
+        {
+            var updatedUser = await _userService.UpdateUserRoleAsync(id, dto);
+            return Ok(updatedUser);
+        }
     }
 }

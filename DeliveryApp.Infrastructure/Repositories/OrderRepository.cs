@@ -48,5 +48,17 @@ namespace DeliveryApp.Infrastructure.Repositories
                 .OrderBy(o => o.CreatedAt)
                 .ToListAsync();
         }
+
+        public async Task<IReadOnlyList<Order>> GetAvailableOrdersAsync()
+        {
+            return await _context.Orders
+                .AsNoTracking()
+                .Include(o => o.Restaurant)
+                .Include(o => o.Items)
+                .Where(o => o.CourierId == null &&
+                            (o.Status == OrderStatus.Confirmed || o.Status == OrderStatus.Cooking || o.Status == OrderStatus.ReadyForPickup))
+                .OrderBy(o => o.CreatedAt)
+                .ToListAsync();
+        }
     }
 }

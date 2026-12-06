@@ -267,48 +267,6 @@ namespace DeliveryApp.Application.Services
             await _notificationService.NotifyOrderStatusChangedAsync(order.Id, order.ClientId, order.RestaurantId, order.Courier?.UserId, order.Status.ToString());
         }
 
-        public async Task<OrderDto> AssignCourierAsync(Guid orderId, Guid courierId)
-        {
-            var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
-
-            if (order == null)
-            {
-                throw new KeyNotFoundException("Order not found");
-            }
-
-            var courier = await _unitOfWork.Couriers.GetCourierWithActiveOrdersAsync(courierId);
-
-            if (courier == null)
-            {
-                throw new KeyNotFoundException("Courier not found");
-            }
-
-            if (!courier.IsActive)
-            {
-                throw new InvalidOperationException("Courier is currently not active/on shift");
-            }
-
-            if (courier.Orders.Count >= 2)
-            {
-                throw new InvalidOperationException("Courier is busy");
-            }
-
-            order.AssignCourier(courier.Id);
-            await _unitOfWork.SaveChangesAsync();
-
-            await _notificationService.NotifyOrderStatusChangedAsync(order.Id, order.ClientId, order.RestaurantId, courier.UserId, order.Status.ToString());
-
-            return new OrderDto
-            {
-                Id = order.Id,
-                Status = order.Status.ToString(),
-                CreatedAt = order.CreatedAt,
-                TotalAmount = order.TotalAmount,
-                DeliveryFee = order.DeliveryFee,
-            };
-
-        }
-
         public async Task<OrderDto> CompleteDeliveryAsync(Guid orderId, Guid userId)
         {
             var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
@@ -373,7 +331,82 @@ namespace DeliveryApp.Application.Services
                     Quantity = oi.Quantity,
                 }).ToList(),
             }).ToList();
+        }
+
+        public async Task<IReadOnlyList<AvailableOrderDto>> GetAvailableOrdersAsync()
+        {
+            var orders = await _unitOfWork.Orders.GetAvailableOrdersAsync();
             
+            if(orders == null)
+            {
+                return new List<AvailableOrderDto>();
+            }
+
+            return orders.Select(o => new AvailableOrderDto
+            {
+                OrderId = o.Id,
+                RestaurantName = o.Restaurant.Name,
+                RestaurantAddress = o.Restaurant.Address,
+                RestaurantLatitude = o.Restaurant.Latitude,
+                RestaurantLongitude = o.Restaurant.Longitude,
+                DeliveryAddress = o.DeliveryAddress,
+                Status = o.Status.ToString(),
+                DeliveryFee = o.DeliveryFee,
+                CreatedAt = o.CreatedAt,
+            }).ToList();
+        }
+
+        public async Task<CourierDeliveryDto> TakeOrderAsync(Guid orderId, Guid userId)
+        {
+            var courier = await _unitOfWork.Couriers.GetByUserIdAsync(userId);
+
+            if (courier == null)
+            {
+                throw new KeyNotFoundException("Courier was not found");
+            }
+
+            if (!courier.IsActive)
+            {
+                throw new InvalidOperationException("Courier is currently not active/on shift");
+            }
+
+            var activeOrders = await _unitOfWork.Orders.GetActiveCourierOrdersAsync(courier.Id);
+
+            if (activeOrders.Count >= 2)
+            {
+                throw new InvalidOperationException("Courier is busy");
+            }
+
+            var order = await _unitOfWork.Orders.GetOrderWithDetailsAsync(orderId);
+
+            if (order == null)
+            {
+                throw new KeyNotFoundException("Order was not found");
+            }
+
+            order.AssignCourier(courier.Id);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _notificationService.NotifyOrderStatusChangedAsync(order.Id, order.ClientId, order.RestaurantId, courier.UserId, order.Status.ToString());
+
+            return new CourierDeliveryDto
+            {
+                OrderId = order.Id,
+                RestaurantName = order.Restaurant.Name,
+                RestaurantAddress = order.Restaurant.Address,
+                RestaurantLatitude = order.Restaurant.Latitude,
+                RestaurantLongitude = order.Restaurant.Longitude,
+                DeliveryAddress = order.DeliveryAddress,
+                Status = order.Status.ToString(),
+                DeliveryFee = order.DeliveryFee,
+                CreatedAt = order.CreatedAt,
+                OrderItems = order.Items.Select(oi => new OrderItemDto
+                {
+                    Name = oi.MenuItemName,
+                    Price = oi.UnitPrice,
+                    Quantity = oi.Quantity,
+                }).ToList(),
+            };
         }
     }
 }

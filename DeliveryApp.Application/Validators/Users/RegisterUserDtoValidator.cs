@@ -26,13 +26,6 @@ namespace DeliveryApp.Application.Validators.Users
             RuleFor(x => x.PhoneNumber)
                 .NotEmpty().WithMessage("Phone number is required.")
                 .Matches(@"^\+?[1-9]\d{7,14}$").WithMessage("Invalid phone number format.");
-
-            RuleFor(x => x.Role)
-                .IsInEnum().WithMessage("Invalid user role.");
-
-            RuleFor(x => x.RestaurantId)
-                .NotEmpty().WithMessage("RestaurantId is required for restaurant role.")
-                .When(x => x.Role == UserRole.Restaurant);
         }
     }
 }

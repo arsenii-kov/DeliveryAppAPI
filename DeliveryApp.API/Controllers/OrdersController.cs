@@ -81,7 +81,7 @@ namespace DeliveryApp.API.Controllers
 
                 return Ok(order);
             }
-            catch(UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException ex)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
             }
@@ -170,7 +170,7 @@ namespace DeliveryApp.API.Controllers
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var userRoleClaim = User.FindFirstValue(ClaimTypes.Role);
 
-            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId) || 
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId) ||
                 string.IsNullOrEmpty(userRoleClaim) || !Enum.TryParse<UserRole>(userRoleClaim, out var userRole))
             {
                 return Unauthorized(new { message = "Invalid token claims." });
@@ -189,7 +189,7 @@ namespace DeliveryApp.API.Controllers
 
             try
             {
-                await _orderService.UpdateStatusAsync(id, dto.Status, userId,userRole, userRestaurantId);
+                await _orderService.UpdateStatusAsync(id, dto.Status, userId, userRole, userRestaurantId);
                 return Ok(new { message = $"Order status successfully updated to {dto.Status}" });
             }
             catch (KeyNotFoundException ex)
@@ -207,25 +207,6 @@ namespace DeliveryApp.API.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = "An error occurred while updating status.", detail = ex.Message });
-            }
-        }
-
-        [HttpPatch("{orderId:guid}/assign-courier/{courierId:guid}")]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> AssignCourier(Guid orderId, Guid courierId)
-        {
-            try
-            {
-                var result = await _orderService.AssignCourierAsync(orderId, courierId);
-                return Ok(result);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
             }
         }
 
@@ -247,7 +228,7 @@ namespace DeliveryApp.API.Controllers
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new {message = ex.Message});
+                return NotFound(new { message = ex.Message });
             }
             catch (InvalidOperationException ex)
             {
@@ -257,8 +238,8 @@ namespace DeliveryApp.API.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
-            catch (UnauthorizedAccessException ex) 
-            { 
+            catch (UnauthorizedAccessException ex)
+            {
                 return StatusCode(403, new { message = ex.Message });
             }
         }
@@ -281,7 +262,41 @@ namespace DeliveryApp.API.Controllers
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new {message = ex.Message});
+                return NotFound(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("available")]
+        [Authorize(Roles = "Courier")]
+        public async Task<IActionResult> GetAvailableOrdersAsync()
+        {
+            var orders = await _orderService.GetAvailableOrdersAsync();
+            return Ok(orders);
+        }
+
+        [HttpPost("{orderId}/take")]
+        [Authorize(Roles = "Courier")]
+        public async Task<IActionResult> TakeOrderAsync(Guid orderId)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token claims." });
+            }
+
+            try
+            {
+                var takenOrder = await _orderService.TakeOrderAsync(orderId, userId);
+                return Ok(takenOrder);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
         }
     }
