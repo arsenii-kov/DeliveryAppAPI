@@ -259,6 +259,11 @@ namespace DeliveryApp.Application.Services
                 {
                     throw new UnauthorizedAccessException("You can only change the status of your own order.");
                 }
+
+                if(newstatus == OrderStatus.Delivered)
+                {
+                    throw new InvalidOperationException("Use the complete delivery endpoint to mark an order as delivered.");
+                }
             }
 
             order.ChangeStatus(newstatus, userRole);
@@ -291,6 +296,8 @@ namespace DeliveryApp.Application.Services
             order.CompleteDelivery(courier.Id);
             courier.AddDeliveryReward(order.DeliveryFee);
             await _unitOfWork.SaveChangesAsync();
+
+            await _notificationService.NotifyOrderStatusChangedAsync(order.Id, order.ClientId, order.RestaurantId, courier.UserId, order.Status.ToString());
 
             return new OrderDto
             {

@@ -33,6 +33,21 @@ namespace DeliveryApp.API.Controllers
             }
         }
 
+        [HttpPost("register-courier")]
+        [AllowAnonymous]
+        public async Task<IActionResult> RegisterCourier([FromBody] RegisterCourierDto dto)
+        {
+            try
+            {
+                var courier = await _userService.RegisterCourierAsync(dto);
+                return StatusCode(StatusCodes.Status201Created, courier);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
         [HttpPost("login")]
         [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)

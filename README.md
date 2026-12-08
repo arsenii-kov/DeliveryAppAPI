@@ -5,7 +5,7 @@
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![SignalR](https://img.shields.io/badge/SignalR-Real--Time-0078D4)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/xUnit-201%20passed-2EA043)
+![Tests](https://img.shields.io/badge/xUnit-206%20passed-2EA043)
 
 A backend REST & real-time WebSocket API for a food delivery platform (similar to Glovo / Uber Eats), built with **ASP.NET Core (.NET 10)** following **Clean Architecture** principles.
 
@@ -24,7 +24,7 @@ A backend REST & real-time WebSocket API for a food delivery platform (similar t
 | **Security** | JWT Bearer Authentication, BCrypt password hashing (`BCrypt.Net-Next`), RBAC & IDOR checks |
 | **Validation** | FluentValidation + `SharpGrip.FluentValidation.AutoValidation.Mvc` |
 | **API Docs** | Built-in OpenAPI + Scalar Interactive API Reference (`/scalar/v1`) |
-| **Testing** | xUnit, Moq, FluentValidation.TestHelper (**201 unit tests**) |
+| **Testing** | xUnit, Moq, FluentValidation.TestHelper (**206 unit tests**) |
 | **DevOps** | Multi-stage Dockerfile (runs tests on build), Docker Compose with service healthchecks |
 
 ---
@@ -40,7 +40,7 @@ flowchart LR
     Infra --> App
     App --> Domain["DeliveryApp.Domain\n(Rich Entities, Enums, Domain Rules)"]
     Infra --> Domain
-    Tests["DeliveryApp.Tests\n(201 Unit Tests)"] --> App
+    Tests["DeliveryApp.Tests\n(206 Unit Tests)"] --> App
     Tests --> Domain
 ```
 
@@ -127,7 +127,8 @@ Interactive API documentation (with Bearer JWT authentication support) is powere
 ### Users (`/api/users`)
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/users/register` | Public | Register a new user account |
+| `POST` | `/api/users/register` | Public | Register a new client account |
+| `POST` | `/api/users/register-courier` | Public | Self-register a new courier account + profile |
 | `POST` | `/api/users/login` | Public | Authenticate and receive a JWT token |
 | `GET` | `/api/users/me` | Authenticated | Get current user profile from JWT claims |
 | `GET` | `/api/users/{id}` | `Admin` | Get user details by ID |
@@ -182,10 +183,20 @@ docker compose up --build
 ```
 
 What happens automatically:
-1. The multi-stage `Dockerfile` restores packages, runs all **201 unit tests** (failing the build if any test fails), and publishes the API in Release mode.
+1. The multi-stage `Dockerfile` restores packages, runs all **206 unit tests** (failing the build if any test fails), and publishes the API in Release mode.
 2. PostgreSQL 16 and Redis 7 start with healthchecks.
-3. On startup, the API automatically applies EF Core migrations (`Database.MigrateAsync()`).
+3. On startup, the API automatically applies EF Core migrations (`Database.MigrateAsync()`) and seeds demo data (`DbSeeder`)—an admin, a demo client, 2 restaurants with menus and managers, and 2 couriers.
 4. Open Scalar API UI at **http://localhost:8080/scalar/v1**.
+
+#### Seeded Demo Accounts (Development / Docker)
+| Role | Email | Password |
+| --- | --- | --- |
+| `Admin` | `admin@delivery.com` | `Admin123!` |
+| `Client` | `client@delivery.com` | `Client123!` |
+| `Restaurant` (Pizza Napoli) | `pizza@delivery.com` | `Rest123!` |
+| `Restaurant` (Sushi Master) | `sushi@delivery.com` | `Rest123!` |
+| `Courier` (Active, Car) | `courier1@delivery.com` | `Courier123!` |
+| `Courier` (Offline, Scooter) | `courier2@delivery.com` | `Courier123!` |
 
 To stop and remove containers (add `-v` to also wipe the Postgres volume):
 ```bash
@@ -217,7 +228,7 @@ Prerequisites:
 
 ## Testing
 
-The test suite (`DeliveryApp.Tests`) contains **201 unit tests** built with **xUnit**, **Moq**, and **FluentValidation.TestHelper**:
+The test suite (`DeliveryApp.Tests`) contains **206 unit tests** built with **xUnit**, **Moq**, and **FluentValidation.TestHelper**:
 
 - **Domain (`OrderTests`, `CourierTests`):** Order status transitions across all roles, courier assignment invariants, delivery completion rules, Haversine fee calculation, and courier reward accumulation.
 - **Application Services (`OrderServiceTests`, `RestaurantServiceTests`, `CourierServiceTests`, `UserServiceTests`):** Full business workflow coverage including Redis cache hit/miss/invalidation paths, DB fallback, SignalR notifications, RBAC/IDOR guards, shift limits, and error handling.

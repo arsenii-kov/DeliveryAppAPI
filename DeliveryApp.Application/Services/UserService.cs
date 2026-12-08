@@ -1,4 +1,5 @@
-﻿using DeliveryApp.Application.DTOs.Users;
+﻿using DeliveryApp.Application.DTOs.Couriers;
+using DeliveryApp.Application.DTOs.Users;
 using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Entities;
@@ -52,6 +53,52 @@ namespace DeliveryApp.Application.Services
                 Role = newUser.Role,
                 RestaurantId = newUser.RestaurantId,
                 CreatedAt = newUser.CreatedAt,
+            };
+        }
+
+        public async Task<CourierDto> RegisterCourierAsync(RegisterCourierDto dto)
+        {
+            var isExist = await _unitOfWork.Users.EmailExistsAsync(dto.Email);
+            if (isExist)
+            {
+                throw new InvalidOperationException("User with this email already exists");
+            }
+
+            var hash = _passwordHasher.HashPassword(dto.Password);
+
+            var newUser = new User
+            {
+                Name = dto.Name,
+                Email = dto.Email,
+                PasswordHash = hash,
+                PhoneNumber = dto.PhoneNumber,
+                CreatedAt = DateTime.UtcNow,
+                Role = UserRole.Courier,
+            };
+
+            var newCourier = new Courier
+            {
+                UserId = newUser.Id,
+                VehicleType = dto.VehicleType,
+                IsActive = false,
+                CurrentLatitude = null,
+                CurrentLongitude = null,
+            };
+
+            await _unitOfWork.Users.CreateAsync(newUser);
+            await _unitOfWork.Couriers.CreateAsync(newCourier);
+            await _unitOfWork.SaveChangesAsync();
+
+            return new CourierDto
+            {
+                Id = newCourier.Id,
+                UserId = newCourier.UserId,
+                VehicleType = newCourier.VehicleType,
+                IsActive = newCourier.IsActive,
+                CurrentLatitude = newCourier.CurrentLatitude,
+                CurrentLongitude = newCourier.CurrentLongitude,
+                CompletedOrders = newCourier.CompletedOrders,
+                TotalEarnings = newCourier.TotalEarnings,
             };
         }
 

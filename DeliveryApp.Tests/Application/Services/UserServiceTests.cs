@@ -12,6 +12,7 @@ namespace DeliveryApp.Tests.Application.Services
         private readonly Mock<IUnitOfWork> _unitOfWorkMock;
         private readonly Mock<IUserRepository> _userRepositoryMock;
         private readonly Mock<IRestaurantRepository> _restaurantRepositoryMock;
+        private readonly Mock<ICourierRepository> _courierRepositoryMock;
         private readonly Mock<IPasswordHasher> _passwordHasherMock;
         private readonly Mock<IJwtProvider> _jwtProviderMock;
         private readonly UserService _sut;
@@ -21,11 +22,13 @@ namespace DeliveryApp.Tests.Application.Services
             _unitOfWorkMock = new Mock<IUnitOfWork>();
             _userRepositoryMock = new Mock<IUserRepository>();
             _restaurantRepositoryMock = new Mock<IRestaurantRepository>();
+            _courierRepositoryMock = new Mock<ICourierRepository>();
             _passwordHasherMock = new Mock<IPasswordHasher>();
             _jwtProviderMock = new Mock<IJwtProvider>();
 
             _unitOfWorkMock.Setup(u => u.Users).Returns(_userRepositoryMock.Object);
             _unitOfWorkMock.Setup(u => u.Restaurants).Returns(_restaurantRepositoryMock.Object);
+            _unitOfWorkMock.Setup(u => u.Couriers).Returns(_courierRepositoryMock.Object);
 
             _sut = new UserService(
                 _unitOfWorkMock.Object,
@@ -85,6 +88,70 @@ namespace DeliveryApp.Tests.Application.Services
 
             _passwordHasherMock.Verify(h => h.HashPassword(It.IsAny<string>()), Times.Never);
             _userRepositoryMock.Verify(r => r.CreateAsync(It.IsAny<User>()), Times.Never);
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task RegisterCourierAsync_WhenEmailIsUnique_ShouldCreateUserAndCourierAtomically()
+        {
+            var dto = new RegisterCourierDto
+            {
+                Name = "Alex",
+                Email = "alex.courier@example.com",
+                Password = "Password123!",
+                PhoneNumber = "+380501234567",
+                VehicleType = VehicleType.Scooter
+            };
+
+            User? capturedUser = null;
+            Courier? capturedCourier = null;
+            _userRepositoryMock.Setup(r => r.EmailExistsAsync(dto.Email)).ReturnsAsync(false);
+            _passwordHasherMock.Setup(h => h.HashPassword(dto.Password)).Returns("hashed-password");
+            _userRepositoryMock
+                .Setup(r => r.CreateAsync(It.IsAny<User>()))
+                .Callback<User>(u => capturedUser = u)
+                .Returns(Task.CompletedTask);
+            _courierRepositoryMock
+                .Setup(r => r.CreateAsync(It.IsAny<Courier>()))
+                .Callback<Courier>(c => capturedCourier = c)
+                .Returns(Task.CompletedTask);
+            _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(2);
+
+            var result = await _sut.RegisterCourierAsync(dto);
+
+            Assert.NotNull(capturedUser);
+            Assert.NotNull(capturedCourier);
+            Assert.Equal(UserRole.Courier, capturedUser.Role);
+            Assert.Equal("hashed-password", capturedUser.PasswordHash);
+            Assert.Equal(capturedUser.Id, capturedCourier.UserId);
+            Assert.Equal(capturedCourier.Id, result.Id);
+            Assert.Equal(capturedUser.Id, result.UserId);
+            Assert.Equal(VehicleType.Scooter, result.VehicleType);
+            Assert.False(result.IsActive);
+
+            _userRepositoryMock.Verify(r => r.CreateAsync(It.IsAny<User>()), Times.Once);
+            _courierRepositoryMock.Verify(r => r.CreateAsync(It.IsAny<Courier>()), Times.Once);
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task RegisterCourierAsync_WhenEmailAlreadyExists_ShouldThrowInvalidOperationException()
+        {
+            var dto = new RegisterCourierDto
+            {
+                Name = "Alex",
+                Email = "existing@example.com",
+                Password = "Password123!",
+                PhoneNumber = "+380501234567",
+                VehicleType = VehicleType.Car
+            };
+
+            _userRepositoryMock.Setup(r => r.EmailExistsAsync(dto.Email)).ReturnsAsync(true);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.RegisterCourierAsync(dto));
+
+            _userRepositoryMock.Verify(r => r.CreateAsync(It.IsAny<User>()), Times.Never);
+            _courierRepositoryMock.Verify(r => r.CreateAsync(It.IsAny<Courier>()), Times.Never);
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
         }
 

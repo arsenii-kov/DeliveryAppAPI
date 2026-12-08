@@ -1,5 +1,6 @@
 using DeliveryApp.Application.DTOs.Users;
 using DeliveryApp.Application.Validators.Users;
+using DeliveryApp.Domain.Enums;
 using FluentValidation.TestHelper;
 
 namespace DeliveryApp.Tests.Application.Validators
@@ -7,6 +8,7 @@ namespace DeliveryApp.Tests.Application.Validators
     public class UserValidatorsTests
     {
         private readonly RegisterUserDtoValidator _registerValidator = new();
+        private readonly RegisterCourierDtoValidator _registerCourierValidator = new();
         private readonly LoginDtoValidator _loginValidator = new();
 
         private static RegisterUserDto CreateValidRegisterDto() => new()
@@ -143,6 +145,36 @@ namespace DeliveryApp.Tests.Application.Validators
             var result = _loginValidator.TestValidate(dto);
 
             result.ShouldHaveValidationErrorFor(x => x.Password);
+        }
+
+        [Fact]
+        public void RegisterCourierDtoValidator_WhenValid_ShouldNotHaveErrors()
+        {
+            var dto = new RegisterCourierDto
+            {
+                Name = "Alex Courier",
+                Email = "alex@example.com",
+                Password = "Password123",
+                PhoneNumber = "+380501234567",
+                VehicleType = VehicleType.Car
+            };
+
+            _registerCourierValidator.TestValidate(dto).ShouldNotHaveAnyValidationErrors();
+        }
+
+        [Fact]
+        public void RegisterCourierDtoValidator_WhenVehicleTypeIsInvalid_ShouldHaveError()
+        {
+            var dto = new RegisterCourierDto
+            {
+                Name = "Alex Courier",
+                Email = "alex@example.com",
+                Password = "Password123",
+                PhoneNumber = "+380501234567",
+                VehicleType = (VehicleType)999
+            };
+
+            _registerCourierValidator.TestValidate(dto).ShouldHaveValidationErrorFor(x => x.VehicleType);
         }
     }
 }

@@ -482,6 +482,29 @@ namespace DeliveryApp.Tests.Application.Services
         }
 
         [Fact]
+        public async Task UpdateStatusAsync_WhenCourierAttemptsToSetDelivered_ShouldThrowInvalidOperationException()
+        {
+            var userId = Guid.NewGuid();
+            var courier = new Courier { Id = Guid.NewGuid(), UserId = userId };
+            var order = new Order
+            {
+                Id = Guid.NewGuid(),
+                CourierId = courier.Id,
+                Courier = courier,
+                Status = OrderStatus.inDelivery
+            };
+
+            _orderRepositoryMock.Setup(r => r.GetOrderWithDetailsAsync(order.Id)).ReturnsAsync(order);
+            _courierRepositoryMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(courier);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => _sut.UpdateStatusAsync(order.Id, OrderStatus.Delivered, userId, UserRole.Courier));
+
+            Assert.Equal(OrderStatus.inDelivery, order.Status);
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
         public async Task CompleteDeliveryAsync_WhenOrderNotFound_ShouldThrowKeyNotFoundException()
         {
             var orderId = Guid.NewGuid();
@@ -523,6 +546,8 @@ namespace DeliveryApp.Tests.Application.Services
             var order = new Order
             {
                 Id = Guid.NewGuid(),
+                ClientId = Guid.NewGuid(),
+                RestaurantId = Guid.NewGuid(),
                 CourierId = courier.Id,
                 Status = OrderStatus.inDelivery,
                 DeliveryFee = 8.50m,
@@ -546,6 +571,9 @@ namespace DeliveryApp.Tests.Application.Services
             Assert.Equal(58.50m, result.TotalAmount);
 
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+            _notificationServiceMock.Verify(
+                n => n.NotifyOrderStatusChangedAsync(order.Id, order.ClientId, order.RestaurantId, userId, "Delivered"),
+                Times.Once);
         }
 
         [Fact]
