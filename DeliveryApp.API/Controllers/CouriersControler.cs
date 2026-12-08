@@ -57,7 +57,7 @@ namespace DeliveryApp.API.Controllers
 
         [HttpPatch("me/toggle-status")]
         [Authorize(Roles = "Courier")]
-        public async Task<IActionResult> ToggleWorkingStatus([FromRoute] Guid courierId)
+        public async Task<IActionResult> ToggleWorkingStatus()
         {
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -68,18 +68,19 @@ namespace DeliveryApp.API.Controllers
 
             try
             {
-                var isActive = await _courierService.ToggleWorkingStatusAsync(courierId, userId);
+                var isActive = await _courierService.ToggleWorkingStatusAsync(userId);
                 return Ok(isActive);
             }
             catch (KeyNotFoundException ex)
             {
                 return NotFound (new {message = ex.Message});
             }
-            catch(UnauthorizedAccessException ex)
+            catch(InvalidOperationException ex)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return BadRequest(new { message = ex.Message });
             }
         }
+        
 
         [HttpPatch("{courierId:guid}/location")]
         [Authorize(Roles = "Courier")]

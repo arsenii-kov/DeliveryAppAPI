@@ -61,6 +61,7 @@ namespace DeliveryApp.Tests.Application.Services
             Assert.Equal(dto.Name, result.Name);
             Assert.Equal(dto.Email, result.Email);
             Assert.Equal(dto.PhoneNumber, result.PhoneNumber);
+            Assert.Equal(UserRole.Client, result.Role);
             Assert.Null(result.RestaurantId);
 
             _userRepositoryMock.Verify(r => r.CreateAsync(It.IsAny<User>()), Times.Once);

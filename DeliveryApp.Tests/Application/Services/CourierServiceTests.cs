@@ -153,24 +153,11 @@ namespace DeliveryApp.Tests.Application.Services
         [Fact]
         public async Task ToggleWorkingStatusAsync_WhenCourierNotFound_ShouldThrowKeyNotFoundException()
         {
-            var courierId = Guid.NewGuid();
-            _courierRepositoryMock.Setup(r => r.GetByIdAsync(courierId)).ReturnsAsync((Courier?)null);
+            var userId = Guid.NewGuid();
+            _courierRepositoryMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync((Courier?)null);
 
             await Assert.ThrowsAsync<KeyNotFoundException>(
-                () => _sut.ToggleWorkingStatusAsync(courierId, Guid.NewGuid()));
-        }
-
-        [Fact]
-        public async Task ToggleWorkingStatusAsync_WhenUserIsNotOwner_ShouldThrowUnauthorizedAccessException()
-        {
-            var courier = new Courier { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), IsActive = false };
-            _courierRepositoryMock.Setup(r => r.GetByIdAsync(courier.Id)).ReturnsAsync(courier);
-
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(
-                () => _sut.ToggleWorkingStatusAsync(courier.Id, Guid.NewGuid()));
-
-            Assert.False(courier.IsActive);
-            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+                () => _sut.ToggleWorkingStatusAsync(userId));
         }
 
         [Fact]
@@ -178,10 +165,10 @@ namespace DeliveryApp.Tests.Application.Services
         {
             var userId = Guid.NewGuid();
             var courier = new Courier { Id = Guid.NewGuid(), UserId = userId, IsActive = false };
-            _courierRepositoryMock.Setup(r => r.GetByIdAsync(courier.Id)).ReturnsAsync(courier);
+            _courierRepositoryMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(courier);
             _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
-            var result = await _sut.ToggleWorkingStatusAsync(courier.Id, userId);
+            var result = await _sut.ToggleWorkingStatusAsync(userId);
 
             Assert.True(result);
             Assert.True(courier.IsActive);
@@ -195,11 +182,11 @@ namespace DeliveryApp.Tests.Application.Services
             var userId = Guid.NewGuid();
             var courier = new Courier { Id = Guid.NewGuid(), UserId = userId, IsActive = true };
 
-            _courierRepositoryMock.Setup(r => r.GetByIdAsync(courier.Id)).ReturnsAsync(courier);
+            _courierRepositoryMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(courier);
             _orderRepositoryMock.Setup(r => r.GetActiveCourierOrdersAsync(courier.Id)).ReturnsAsync(new List<Order>());
             _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
-            var result = await _sut.ToggleWorkingStatusAsync(courier.Id, userId);
+            var result = await _sut.ToggleWorkingStatusAsync(userId);
 
             Assert.False(result);
             Assert.False(courier.IsActive);
@@ -212,13 +199,13 @@ namespace DeliveryApp.Tests.Application.Services
             var userId = Guid.NewGuid();
             var courier = new Courier { Id = Guid.NewGuid(), UserId = userId, IsActive = true };
 
-            _courierRepositoryMock.Setup(r => r.GetByIdAsync(courier.Id)).ReturnsAsync(courier);
+            _courierRepositoryMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(courier);
             _orderRepositoryMock
                 .Setup(r => r.GetActiveCourierOrdersAsync(courier.Id))
                 .ReturnsAsync(new List<Order> { new() { Id = Guid.NewGuid(), Status = OrderStatus.inDelivery } });
 
             await Assert.ThrowsAsync<InvalidOperationException>(
-                () => _sut.ToggleWorkingStatusAsync(courier.Id, userId));
+                () => _sut.ToggleWorkingStatusAsync(userId));
 
             Assert.True(courier.IsActive);
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);

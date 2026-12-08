@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/Solution Items/">
     <File Path=".dockerignore" />
+    <File Path="docker-compose.yml" />
+    <File Path="Dockerfile" />
   </Folder>
   <Project Path="DeliveryApp.API/DeliveryApp.API.csproj" />
   <Project Path="DeliveryApp.Application/DeliveryApp.Application.csproj" />

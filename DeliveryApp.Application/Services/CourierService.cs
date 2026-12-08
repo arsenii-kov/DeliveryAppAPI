@@ -95,18 +95,13 @@ namespace DeliveryApp.Application.Services
             }).ToList();
         }
 
-        public async Task<bool> ToggleWorkingStatusAsync(Guid courierId, Guid userId)
+        public async Task<bool> ToggleWorkingStatusAsync(Guid userId)
         {
-            var courier = await _unitOfWork.Couriers.GetByIdAsync(courierId);
+            var courier = await _unitOfWork.Couriers.GetByUserIdAsync(userId);
 
             if (courier == null)
             {
                 throw new KeyNotFoundException("Courier not found");
-            }
-
-            if (courier.UserId != userId)
-            {
-                throw new UnauthorizedAccessException("You can only toggle status of your account.");
             }
 
             if (courier.IsActive)

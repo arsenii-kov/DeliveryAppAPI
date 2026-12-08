@@ -9,7 +9,7 @@ namespace DeliveryApp.Domain.Entities
         public string Email { get; set; } = string.Empty;
         public string PasswordHash { get; set; } = string.Empty;
         public string PhoneNumber {  get; set; } = string.Empty;
-        public UserRole Role { get; set; }
+        public UserRole Role { get; set; } = UserRole.Client;
 
         public Guid? RestaurantId { get; set; }
         public Restaurant? Restaurant { get; set; }

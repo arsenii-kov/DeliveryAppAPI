@@ -36,8 +36,10 @@ namespace DeliveryApp.Application.Services
                 PasswordHash = hash,
                 PhoneNumber = dto.PhoneNumber,
                 CreatedAt = DateTime.UtcNow,
+                Role = UserRole.Client,
             };
 
+            
             await _unitOfWork.Users.CreateAsync(newUser);
             await _unitOfWork.SaveChangesAsync();
 
