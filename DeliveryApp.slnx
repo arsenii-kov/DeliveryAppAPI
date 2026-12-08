@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+  </Folder>
   <Project Path="DeliveryApp.API/DeliveryApp.API.csproj" />
   <Project Path="DeliveryApp.Application/DeliveryApp.Application.csproj" />
   <Project Path="DeliveryApp.Domain/DeliveryApp.Domain.csproj" />
