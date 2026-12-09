@@ -5,7 +5,7 @@
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![SignalR](https://img.shields.io/badge/SignalR-Real--Time-0078D4)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/xUnit-206%20passed-2EA043)
+![Tests](https://img.shields.io/badge/xUnit-207%20passed-2EA043)
 
 A backend REST & real-time WebSocket API for a food delivery platform (similar to Glovo / Uber Eats), built with **ASP.NET Core (.NET 10)** following **Clean Architecture** principles.
 
@@ -24,7 +24,7 @@ A backend REST & real-time WebSocket API for a food delivery platform (similar t
 | **Security** | JWT Bearer Authentication, BCrypt password hashing (`BCrypt.Net-Next`), RBAC & IDOR checks |
 | **Validation** | FluentValidation + `SharpGrip.FluentValidation.AutoValidation.Mvc` |
 | **API Docs** | Built-in OpenAPI + Scalar Interactive API Reference (`/scalar/v1`) |
-| **Testing** | xUnit, Moq, FluentValidation.TestHelper (**206 unit tests**) |
+| **Testing** | xUnit, Moq, FluentValidation.TestHelper (**207 unit tests**) |
 | **DevOps** | Multi-stage Dockerfile (runs tests on build), Docker Compose with service healthchecks |
 
 ---
@@ -40,7 +40,7 @@ flowchart LR
     Infra --> App
     App --> Domain["DeliveryApp.Domain\n(Rich Entities, Enums, Domain Rules)"]
     Infra --> Domain
-    Tests["DeliveryApp.Tests\n(206 Unit Tests)"] --> App
+    Tests["DeliveryApp.Tests\n(207 Unit Tests)"] --> App
     Tests --> Domain
 ```
 
@@ -93,7 +93,7 @@ When an order is placed, `Order.CalculateDeliveryFee` computes the delivery fee 
 ### 3. Courier Shifts, Self-Assignment & Earnings
 - **Shift management:** Couriers start offline (`IsActive = false`) and toggle availability. Going offline is blocked if the courier has active orders.
 - **Self-assignment feed:** Active couriers browse unassigned orders (`GET /api/orders/available`) and claim orders (`POST /api/orders/{orderId}/take`).
-- **Concurrency limit:** A courier can hold at most **2 active orders** simultaneously; orders can only be claimed in `Confirmed`, `Cooking`, or `ReadyForPickup` status.
+- **Concurrency limit & optimistic locking:** A courier can hold at most **2 active orders** simultaneously; orders can only be claimed in `Confirmed`, `Cooking`, or `ReadyForPickup` status. PostgreSQL `xmin` optimistic concurrency (`IsRowVersion()`) protects against race conditions on concurrent order updates/claims, returning `409 Conflict`.
 - **Delivery completion & rewards:** Completing a delivery (`PATCH /api/orders/{orderId}/complete`) atomically marks the order `Delivered` (recording `DeliveredAt`) and credits the courier's `CompletedOrders` and `TotalEarnings` via `Courier.AddDeliveryReward`.
 
 ### 4. Redis Distributed Caching Strategy
@@ -183,7 +183,7 @@ docker compose up --build
 ```
 
 What happens automatically:
-1. The multi-stage `Dockerfile` restores packages, runs all **206 unit tests** (failing the build if any test fails), and publishes the API in Release mode.
+1. The multi-stage `Dockerfile` restores packages, runs all **207 unit tests** (failing the build if any test fails), and publishes the API in Release mode.
 2. PostgreSQL 16 and Redis 7 start with healthchecks.
 3. On startup, the API automatically applies EF Core migrations (`Database.MigrateAsync()`) and seeds demo data (`DbSeeder`)—an admin, a demo client, 2 restaurants with menus and managers, and 2 couriers.
 4. Open Scalar API UI at **http://localhost:8080/scalar/v1**.
@@ -228,7 +228,7 @@ Prerequisites:
 
 ## Testing
 
-The test suite (`DeliveryApp.Tests`) contains **206 unit tests** built with **xUnit**, **Moq**, and **FluentValidation.TestHelper**:
+The test suite (`DeliveryApp.Tests`) contains **207 unit tests** built with **xUnit**, **Moq**, and **FluentValidation.TestHelper**:
 
 - **Domain (`OrderTests`, `CourierTests`):** Order status transitions across all roles, courier assignment invariants, delivery completion rules, Haversine fee calculation, and courier reward accumulation.
 - **Application Services (`OrderServiceTests`, `RestaurantServiceTests`, `CourierServiceTests`, `UserServiceTests`):** Full business workflow coverage including Redis cache hit/miss/invalidation paths, DB fallback, SignalR notifications, RBAC/IDOR guards, shift limits, and error handling.

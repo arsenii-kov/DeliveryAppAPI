@@ -1,5 +1,7 @@
-﻿using DeliveryApp.Application.Interfaces;
+﻿using DeliveryApp.Application.Exceptions;
+using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace DeliveryApp.Infrastructure.Repositories
 {
@@ -31,7 +33,14 @@ namespace DeliveryApp.Infrastructure.Repositories
 
         public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
-            return await _context.SaveChangesAsync(cancellationToken);
+            try
+            {
+                return await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw new ConcurrencyException("The record was modified by another request. Please refresh and try again.", ex);
+            }
         }
 
         public void Dispose()

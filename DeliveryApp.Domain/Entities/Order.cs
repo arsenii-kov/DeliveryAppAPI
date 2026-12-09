@@ -23,6 +23,7 @@ namespace DeliveryApp.Domain.Entities
         public double Longitude { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? DeliveredAt { get; set; }
+        public uint Version {  get; set; }
         
 
         public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();

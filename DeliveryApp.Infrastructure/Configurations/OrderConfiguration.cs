@@ -35,6 +35,8 @@ namespace DeliveryApp.Infrastructure.Configurations
                 .IsRequired();
             builder.Property(o => o.Longitude)
                 .IsRequired();
+            builder.Property(o => o.Version)
+                .IsRowVersion();
 
             builder.HasOne(o => o.Client)
                 .WithMany()

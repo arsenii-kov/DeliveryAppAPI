@@ -1,4 +1,5 @@
 using DeliveryApp.Application.DTOs.Orders;
+using DeliveryApp.Application.Exceptions;
 using DeliveryApp.Application.Interfaces;
 using DeliveryApp.Application.Services;
 using DeliveryApp.Domain.Entities;
@@ -776,6 +777,34 @@ namespace DeliveryApp.Tests.Application.Services
             await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.TakeOrderAsync(order.Id, userId));
 
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task TakeOrderAsync_WhenConcurrencyConflictOccurs_ShouldPropagateConcurrencyExceptionAndNotNotify()
+        {
+            var userId = Guid.NewGuid();
+            var courier = new Courier { Id = Guid.NewGuid(), UserId = userId, IsActive = true };
+            var order = new Order
+            {
+                Id = Guid.NewGuid(),
+                ClientId = Guid.NewGuid(),
+                RestaurantId = Guid.NewGuid(),
+                Status = OrderStatus.ReadyForPickup,
+                Restaurant = new Restaurant { Name = "Cafe" }
+            };
+
+            _courierRepositoryMock.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(courier);
+            _orderRepositoryMock.Setup(r => r.GetActiveCourierOrdersAsync(courier.Id)).ReturnsAsync(new List<Order>());
+            _orderRepositoryMock.Setup(r => r.GetOrderWithDetailsAsync(order.Id)).ReturnsAsync(order);
+            _unitOfWorkMock
+                .Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new ConcurrencyException("Conflict"));
+
+            await Assert.ThrowsAsync<ConcurrencyException>(() => _sut.TakeOrderAsync(order.Id, userId));
+
+            _notificationServiceMock.Verify(
+                n => n.NotifyOrderStatusChangedAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<string>()),
+                Times.Never);
         }
     }
 }

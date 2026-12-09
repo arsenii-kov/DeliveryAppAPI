@@ -1,4 +1,5 @@
 ﻿using DeliveryApp.Application.DTOs.Orders;
+using DeliveryApp.Application.Exceptions;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -161,6 +162,10 @@ namespace DeliveryApp.API.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
+            catch (ConcurrencyException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
         }
 
         [HttpPatch("{id:guid}/status")]
@@ -204,6 +209,10 @@ namespace DeliveryApp.API.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
+            catch (ConcurrencyException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = "An error occurred while updating status.", detail = ex.Message });
@@ -241,6 +250,10 @@ namespace DeliveryApp.API.Controllers
             catch (UnauthorizedAccessException ex)
             {
                 return StatusCode(403, new { message = ex.Message });
+            }
+            catch (ConcurrencyException ex)
+            {
+                return Conflict(new { message = ex.Message });
             }
         }
 
@@ -297,6 +310,10 @@ namespace DeliveryApp.API.Controllers
             catch (InvalidOperationException ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+            catch (ConcurrencyException ex)
+            {
+                return Conflict(new { message = ex.Message });
             }
         }
     }
