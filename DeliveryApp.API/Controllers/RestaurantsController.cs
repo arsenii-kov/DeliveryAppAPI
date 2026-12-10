@@ -11,18 +11,17 @@ namespace DeliveryApp.API.Controllers
     public class RestaurantsController : ControllerBase
     {
         private readonly IRestaurantService _restaurantService;
+
         public RestaurantsController(IRestaurantService restaurantService)
         {
             _restaurantService = restaurantService;
         }
-
 
         [HttpGet]
         [AllowAnonymous]
         public async Task<IActionResult> GetAllRestaurants()
         {
             var restaurants = await _restaurantService.GetAllRestaurantsAsync();
-
             return Ok(restaurants);
         }
 
@@ -41,18 +40,11 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpPost]
-        [Authorize (Roles = "Admin")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateRestaurant([FromBody] CreateRestaurantDto dto)
         {
-            try
-            {
-                var createdRestaurant = await _restaurantService.CreateRestaurantAsync(dto);
-                return CreatedAtAction(nameof(GetRestaurantById), new { id = createdRestaurant.Id }, createdRestaurant);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new {message = ex.Message});
-            }
+            var createdRestaurant = await _restaurantService.CreateRestaurantAsync(dto);
+            return CreatedAtAction(nameof(GetRestaurantById), new { id = createdRestaurant.Id }, createdRestaurant);
         }
 
         [HttpPost("menu-items")]
@@ -66,19 +58,12 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                var createdMenuItem = await _restaurantService.CreateMenuItemAsync(userRestaurantId, dto);
-                return Ok(createdMenuItem);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
+            var createdMenuItem = await _restaurantService.CreateMenuItemAsync(userRestaurantId, dto);
+            return Ok(createdMenuItem);
         }
 
         [HttpPatch("menu-items/{menuItemId:guid}/toggle")]
-        [Authorize (Roles = "Restaurant")]
+        [Authorize(Roles = "Restaurant")]
         public async Task<IActionResult> ToggleMenuItemAvailability([FromRoute] Guid menuItemId)
         {
             var userRestaurantIdClaim = User.FindFirstValue("RestaurantId");
@@ -88,19 +73,8 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                var menuItem = await _restaurantService.ToggleMenuItemAvailabilityAsync(menuItemId, userRestaurantId);
-                return Ok(new { isAvailable = menuItem });
-            }
-            catch(KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
+            var isAvailable = await _restaurantService.ToggleMenuItemAvailabilityAsync(menuItemId, userRestaurantId);
+            return Ok(new { isAvailable });
         }
 
         [HttpPut("menu-items/{menuItemId:guid}")]
@@ -114,19 +88,8 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                var menuItem = await _restaurantService.UpdateMenuItemAsync(menuItemId, dto, userRestaurantId);
-                return Ok(menuItem);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new {message = ex.Message});
-            }
-            catch (UnauthorizedAccessException ex)
-            {   
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
+            var menuItem = await _restaurantService.UpdateMenuItemAsync(menuItemId, dto, userRestaurantId);
+            return Ok(menuItem);
         }
     }
 }

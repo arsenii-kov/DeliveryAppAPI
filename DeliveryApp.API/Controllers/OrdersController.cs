@@ -1,5 +1,4 @@
 ﻿using DeliveryApp.Application.DTOs.Orders;
-using DeliveryApp.Application.Exceptions;
 using DeliveryApp.Application.Interfaces.ServiceInterfaces;
 using DeliveryApp.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +18,6 @@ namespace DeliveryApp.API.Controllers
             _orderService = orderService;
         }
 
-
         [HttpPost]
         [Authorize(Roles = "Client")]
         public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto dto)
@@ -31,20 +29,8 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                var createdOrder = await _orderService.CreateOrderAsync(clientId, dto);
-                return CreatedAtAction(nameof(GetOrderById), new { id = createdOrder.Id }, createdOrder);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-
+            var createdOrder = await _orderService.CreateOrderAsync(clientId, dto);
+            return CreatedAtAction(nameof(GetOrderById), new { id = createdOrder.Id }, createdOrder);
         }
 
         [HttpGet("{id:guid}")]
@@ -71,21 +57,14 @@ namespace DeliveryApp.API.Controllers
                 userRestaurantId = parsedRestaurantId;
             }
 
-            try
-            {
-                var order = await _orderService.GetOrderByIdAsync(id, userRole, userId, userRestaurantId);
+            var order = await _orderService.GetOrderByIdAsync(id, userRole, userId, userRestaurantId);
 
-                if (order == null)
-                {
-                    return NotFound(new { message = $"Order with ID {id} not found." });
-                }
-
-                return Ok(order);
-            }
-            catch (UnauthorizedAccessException ex)
+            if (order == null)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return NotFound(new { message = $"Order with ID {id} not found." });
             }
+
+            return Ok(order);
         }
 
         [HttpGet("my")]
@@ -100,7 +79,6 @@ namespace DeliveryApp.API.Controllers
             }
 
             var orders = await _orderService.GetAllUserOrdersAsync(userId);
-
             return Ok(orders);
         }
 
@@ -143,29 +121,14 @@ namespace DeliveryApp.API.Controllers
                 userRestaurantId = parsedRestaurantId;
             }
 
-            try
-            {
-                var success = await _orderService.CancelOrderAsync(id, userId, userRole, userRestaurantId);
+            var success = await _orderService.CancelOrderAsync(id, userId, userRole, userRestaurantId);
 
-                if (!success)
-                {
-                    return BadRequest(new { message = "Unable to cancel order. It either does not exist or has already progressed beyond the created state." });
-                }
+            if (!success)
+            {
+                return BadRequest(new { message = "Unable to cancel order. It either does not exist or has already progressed beyond the created state." });
+            }
 
-                return Ok(new { message = "Order successfully cancelled." });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (ConcurrencyException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            return Ok(new { message = "Order successfully cancelled." });
         }
 
         [HttpPatch("{id:guid}/status")]
@@ -192,31 +155,8 @@ namespace DeliveryApp.API.Controllers
                 userRestaurantId = parsedRestaurantId;
             }
 
-            try
-            {
-                await _orderService.UpdateStatusAsync(id, dto.Status, userId, userRole, userRestaurantId);
-                return Ok(new { message = $"Order status successfully updated to {dto.Status}" });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (ConcurrencyException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "An error occurred while updating status.", detail = ex.Message });
-            }
+            await _orderService.UpdateStatusAsync(id, dto.Status, userId, userRole, userRestaurantId);
+            return Ok(new { message = $"Order status successfully updated to {dto.Status}" });
         }
 
         [HttpPatch("{orderId:guid}/complete")]
@@ -230,31 +170,8 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                var result = await _orderService.CompleteDeliveryAsync(orderId, userId);
-                return Ok(result);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return StatusCode(403, new { message = ex.Message });
-            }
-            catch (ConcurrencyException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            var result = await _orderService.CompleteDeliveryAsync(orderId, userId);
+            return Ok(result);
         }
 
         [HttpGet("my-deliveries")]
@@ -268,15 +185,8 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                var deliveries = await _orderService.GetActiveCourierOrdersAsync(userId);
-                return Ok(deliveries);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
+            var deliveries = await _orderService.GetActiveCourierOrdersAsync(userId);
+            return Ok(deliveries);
         }
 
         [HttpGet("available")]
@@ -298,23 +208,8 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                var takenOrder = await _orderService.TakeOrderAsync(orderId, userId);
-                return Ok(takenOrder);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (ConcurrencyException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            var takenOrder = await _orderService.TakeOrderAsync(orderId, userId);
+            return Ok(takenOrder);
         }
     }
 }

@@ -1,3 +1,4 @@
+using DeliveryApp.API.ExceptionHandlers;
 using DeliveryApp.API.Hubs;
 using DeliveryApp.API.Services;
 using DeliveryApp.Application;
@@ -18,6 +19,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddOpenApi(options =>
 {
@@ -123,6 +126,8 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/", () => Results.Redirect("/scalar/v1"));
 }
 
+
+app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 

@@ -22,7 +22,7 @@ A backend REST & real-time WebSocket API for a food delivery platform (similar t
 | **Caching** | Redis 7 (`Microsoft.Extensions.Caching.StackExchangeRedis`, `IDistributedCache`) |
 | **Real-Time** | ASP.NET Core SignalR (JWT-authenticated WebSocket hub) |
 | **Security** | JWT Bearer Authentication, BCrypt password hashing (`BCrypt.Net-Next`), RBAC & IDOR checks |
-| **Validation** | FluentValidation + `SharpGrip.FluentValidation.AutoValidation.Mvc` |
+| **Validation & Errors** | FluentValidation + `SharpGrip.FluentValidation.AutoValidation.Mvc`, Global `IExceptionHandler` (RFC 7807 `ProblemDetails`) |
 | **API Docs** | Built-in OpenAPI + Scalar Interactive API Reference (`/scalar/v1`) |
 | **Testing** | xUnit, Moq, FluentValidation.TestHelper (**207 unit tests**) |
 | **DevOps** | Multi-stage Dockerfile (runs tests on build), Docker Compose with service healthchecks |

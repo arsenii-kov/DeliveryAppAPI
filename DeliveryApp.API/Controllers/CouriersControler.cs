@@ -18,18 +18,11 @@ namespace DeliveryApp.API.Controllers
         }
 
         [HttpPost]
-        [Authorize (Roles = "Admin")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateCourier([FromBody] CreateCourierDto dto)
         {
-            try
-            {
-                var courier = await _courierService.CreateCourierAsync(dto);
-                return CreatedAtAction(nameof(GetCourierById), new { id = courier.Id }, courier);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
+            var courier = await _courierService.CreateCourierAsync(dto);
+            return CreatedAtAction(nameof(GetCourierById), new { id = courier.Id }, courier);
         }
 
         [HttpGet("{id:guid}")]
@@ -51,7 +44,6 @@ namespace DeliveryApp.API.Controllers
         public async Task<IActionResult> GetAvailableCouriers()
         {
             var couriers = await _courierService.GetAvailableCouriersAsync();
-
             return Ok(couriers);
         }
 
@@ -66,27 +58,14 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                var isActive = await _courierService.ToggleWorkingStatusAsync(userId);
-                return Ok(isActive);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound (new {message = ex.Message});
-            }
-            catch(InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            var isActive = await _courierService.ToggleWorkingStatusAsync(userId);
+            return Ok(isActive);
         }
-        
 
         [HttpPatch("{courierId:guid}/location")]
         [Authorize(Roles = "Courier")]
         public async Task<IActionResult> UpdateLocation([FromRoute] Guid courierId, [FromBody] UpdateCourierLocationDto dto)
         {
-
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
@@ -94,19 +73,8 @@ namespace DeliveryApp.API.Controllers
                 return Unauthorized(new { message = "Invalid token claims." });
             }
 
-            try
-            {
-                await _courierService.UpdateLocationAsync(courierId, dto, userId);
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
+            await _courierService.UpdateLocationAsync(courierId, dto, userId);
+            return NoContent();
         }
 
         [HttpGet("{courierId}/location")]
@@ -129,7 +97,5 @@ namespace DeliveryApp.API.Controllers
 
             return Ok(location);
         }
-
-
     }
 }
